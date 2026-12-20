@@ -131,6 +131,8 @@ td.cl{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 details.ctl{border-bottom:1px solid var(--line);padding:8px 0}
 details.ctl summary{cursor:pointer;display:flex;gap:10px;align-items:center}
 details.ctl summary span{flex:1}
+body.ro .w{display:none!important}
+.robadge{background:var(--pink);color:#fff;border-radius:10px;padding:2px 9px;font-size:12px;font-weight:600;margin-left:8px;vertical-align:middle}
 @media print{nav.side,header.top,.bar,.noprint{display:none!important}.app{display:block}main{padding:0}.card{border:0}}
 </style>
 <main id="main"><p class="mute">Chargement…</p></main>
@@ -355,9 +357,9 @@ function stripCalc(r){const o={};for(const k in r)if(k!=='__c')o[k]=r[k];return 
 function cfgObj(){return{params:S.params,lists:S.lists,catalogue:S.catalogue,phase:S.phase,rates:S.rates}}
 function saveLocal(){if(mode!=='local')return;try{localStorage.setItem(LSKEY,JSON.stringify({...cfgObj(),data:Object.fromEntries(Object.entries(S.data).map(([e,a])=>[e,a.map(stripCalc)]))}))}catch(e){}}
 const docId=(e,id)=>`rec/${e}__${String(id).replace(/[^\w-]/g,'_')}`;
-async function putRec(e,r){const clean=stripCalc(r);if(mode==='db'){await db.doc(docId(e,r.A)).set({ent:e,d:JSON.stringify(clean)})}else{const a=S.data[e]=S.data[e]||[];const i=a.findIndex(x=>x.A===r.A);if(i>=0)a[i]=clean;else a.push(clean);saveLocal();queueOp({action:'upsert',ent:e,keys:keysOf(e),labels:labelsOf(e),rec:clean});refresh()}}
+async function putRec(e,r){if(e!=='JOURNAL'&&isRO())throw new Error('consultation uniquement');if(e==='JOURNAL'&&isRO())return;const clean=stripCalc(r);if(mode==='db'){await db.doc(docId(e,r.A)).set({ent:e,d:JSON.stringify(clean)})}else{const a=S.data[e]=S.data[e]||[];const i=a.findIndex(x=>x.A===r.A);if(i>=0)a[i]=clean;else a.push(clean);saveLocal();queueOp({action:'upsert',ent:e,keys:keysOf(e),labels:labelsOf(e),rec:clean});refresh()}}
 async function delRec(e,id){if(mode==='db'){await db.doc(docId(e,id)).delete()}else{S.data[e]=(S.data[e]||[]).filter(x=>x.A!==id);saveLocal();queueOp({action:'delete',ent:e,id});refresh()}}
-async function saveCfg(){if(mode==='db'){await db.doc('cfg/main').set({d:JSON.stringify(cfgObj())})}else{saveLocal();queueOp({action:'cfg',cfg:{...cfgObj(),params:{...S.params,utilisateur:''}}});refresh()}}
+async function saveCfg(){if(isRO()){toast('Accès en consultation');return}if(mode==='db'){await db.doc('cfg/main').set({d:JSON.stringify(cfgObj())})}else{saveLocal();queueOp({action:'cfg',cfg:{...cfgObj(),params:{...S.params,utilisateur:''}}});refresh()}}
 async function bulkReplace(data,cfg,prog){
  if(mode==='db'){const cur=[];for(const e in S.data)for(const r of S.data[e])cur.push([e,r.A]);let n=0;const tot=cur.length+Object.values(data).reduce((s,a)=>s+a.length,0);
   for(const[e,id]of cur){await db.doc(docId(e,id)).delete();prog&&prog(++n,tot)}
@@ -365,7 +367,7 @@ async function bulkReplace(data,cfg,prog){
   for(const e in data)for(const r of data[e]){await db.doc(docId(e,r.A)).set({ent:e,d:JSON.stringify(stripCalc(r))});prog&&prog(++n,tot)}}
  else{if(cfg)Object.assign(S,cfg);S.data=clone(data);saveLocal();refresh()}}
 function nextId(e){const m=ENT[e];let mx=0;for(const r of S.data[e]||[]){const n=parseInt(String(r.A).replace(m.p,''));if(n>mx)mx=n}return m.p+String(mx+1).padStart(m.n,'0')}
-async function logJ(ent,id,act,det){if(ent==='JOURNAL')return;const r={A:nextId('JOURNAL'),B:nowStamp(),C:S.params.utilisateur||'—',D:ent,E:id,F:act,G:det||''};(S.data.JOURNAL=S.data.JOURNAL||[]).push(r);await putRec('JOURNAL',r)}
+async function logJ(ent,id,act,det){if(ent==='JOURNAL'||isRO())return;const r={A:nextId('JOURNAL'),B:nowStamp(),C:S.params.utilisateur||'—',D:ent,E:id,F:act,G:det||''};(S.data.JOURNAL=S.data.JOURNAL||[]).push(r);await putRec('JOURNAL',r)}
 
 function initLocal(){mode='local';let st=null;try{st=JSON.parse(localStorage.getItem(LSKEY)||'null')}catch(e){}
  S=st&&st.data?st:clone(SEED);for(const e in ENT)S.data[e]=S.data[e]||[];for(const k in SEED.params)if(!(k in S.params))S.params[k]=SEED.params[k];refresh()}
@@ -405,7 +407,7 @@ function render(){
  const V={dashboard:vDash,alertes:vAlerts,controles:vCtl,rapports:vRpt,portefeuille:vPort,parametres:vParams,donnees:vData,aide:vHelp,entity:vEntity,detail:vDetail}[view.name]||vDash;
  V();
 }
-function setTitle(t){$('#ttl').textContent=t;document.title=t+' – AMM'}
+function setTitle(t){$('#ttl').textContent=t;document.title=t+' – AMM';if(typeof applyRole==='function'&&STANDALONE)applyRole()}
 
 /* ---------- Vue : tableau de bord ---------- */
 function vDash(){setTitle('Tableau de bord');const P=S.params,f=view.dash;
@@ -500,7 +502,7 @@ function vEntity(){const e=view.ent,m=ENT[e];setTitle(m.l);
  else if(e==='JOURNAL')rows.reverse();
  const fv=[...new Set((S.data[e]||[]).map(r=>rawVal(e,r,m.filt)).filter(v=>v!==''&&v!=null))].sort();
  $('#main').innerHTML=`<div class="bar"><input class="f" id="q" type="search" placeholder="Rechercher…" value="${esc(view.q)}"><select class="f" id="fl"><option value="">${esc(label(e,m.filt))} : tous</option>${fv.map(v=>`<option ${String(v)===view.f?'selected':''}>${esc(v)}</option>`).join('')}</select>
- ${e!=='JOURNAL'?`<button class="btn p" id="add">+ ${esc(m.s)}</button>`:''}<button class="btn" id="xl">Exporter en Excel</button></div>
+ ${e!=='JOURNAL'?`<button class="btn p w" id="add">+ ${esc(m.s)}</button>`:''}<button class="btn" id="xl">Exporter en Excel</button></div>
  <div class="card"><h3>${rows.length} enregistrement${rows.length>1?'s':''}</h3>${tableHTML(e,rows,m.cols)}</div>`;
  const qi=$('#q');qi.oninput=()=>{view.q=qi.value;const pos=qi.selectionStart;vEntity();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)};
  $('#fl').onchange=x=>{view.f=x.target.value;vEntity()};
@@ -519,28 +521,28 @@ function vDetail(){const e=view.ent,m=ENT[e],r=IDX[e]?.[view.id];
  let extra='';
  if(e==='REGISTRE_AMM'){const wf=(S.data.WORKFLOW||[]).filter(x=>x.B===r.A);const steps=S.lists.Etapes||[];
   extra=`<div class="card"><h3>Avancement du workflow ${r.__c.AP?'('+esc(r.__c.AP)+')':''}</h3><div class="steps">${steps.map(s=>{const w=wf.find(x=>x.D===s);const st=w?.I||'';return `<div class="${st==='Terminé'?'ok':st==='En cours'?'cur':st==='Bloqué'?'bl':''}"><b>${esc(s)}</b><br>${esc(st||'—')}</div>`}).join('')}</div>
-  <div class="bar noprint" style="margin:10px 0 0"><button class="btn s" id="genWf">Créer les 8 étapes manquantes</button><button class="btn s" id="genCk">Générer la checklist CTD (${S.catalogue.length} documents)</button></div></div>
+  <div class="bar noprint w" style="margin:10px 0 0"><button class="btn s" id="genWf">Créer les 8 étapes manquantes</button><button class="btn s" id="genCk">Générer la checklist CTD (${S.catalogue.length} documents)</button></div></div>
   <div class="kpis"><div class="kpi ${badgeCls(r.__c.AX)==='r'?'al':''}"><b>${esc(r.__c.AX)}</b><span>Niveau d'alerte</span></div><div class="kpi"><b>${r.__c.R===''?'–':Math.round(r.__c.R*100)+' %'}</b><span>Complétude documentaire</span></div><div class="kpi"><b>${fmtN(r.__c.AB)}</b><span>Solde à payer (${esc(S.params.devRef)})</span></div><div class="kpi"><b>${r.__c.AN===''?'–':r.__c.AN+' j'}</b><span>Depuis le dépôt</span></div></div>`}
  // enfants
  const kids=[];for(const e2 in ENT){if(e2==='JOURNAL')continue;for(const f of FIELDS(e2))if(f.t==='ref'&&f.ref===e){const rows=(S.data[e2]||[]).filter(x=>x[f.k]===r.A);kids.push({e2,f:f.k,rows})}
   if(e==='PAYS')for(const f of FIELDS(e2))if(f.t==='pays'){const rows=(S.data[e2]||[]).filter(x=>x[f.k]===r.B);if(rows.length)kids.push({e2,f:null,rows})}}
  const hist=(S.data.JOURNAL||[]).filter(j=>j.E===r.A).slice(-8).reverse();
- $('#main').innerHTML=`<div class="bar noprint"><button class="btn" id="bk">◀ ${esc(m.l)}</button>${e!=='JOURNAL'?`<button class="btn p" id="ed">Modifier</button><button class="btn" id="dup">Dupliquer</button><button class="btn d" id="del">Supprimer</button>`:''}</div>
+ $('#main').innerHTML=`<div class="bar noprint"><button class="btn" id="bk">◀ ${esc(m.l)}</button>${e!=='JOURNAL'?`<button class="btn p w" id="ed">Modifier</button><button class="btn w" id="dup">Dupliquer</button><button class="btn d w" id="del">Supprimer</button>`:''}</div>
  <div class="card"><h3>${esc(r.A)} · ${esc(String(m.name(r)||'').slice(0,120))}</h3><dl class="dl">${inF.map(f=>`<div class="${f.t==='textarea'?'wide':''}"><dt>${esc(f.l)}</dt><dd>${disp(e,r,f.k)}</dd></div>`).join('')}</dl>
  ${emptyF.length?`<p class="mute" style="font-size:13px;margin:12px 0 0">Champs non renseignés : ${emptyF.map(f=>esc(f.l)).join(' · ')}</p>`:''}</div>
  ${extra}
  ${cks.length?`<div class="card calc"><h3>Valeurs calculées automatiquement</h3><dl class="dl">${cks.map(k=>`<div><dt>${esc(label(e,k))}</dt><dd>${disp(e,r,k)}</dd></div>`).join('')}</dl></div>`:''}
- ${kids.map(k=>`<div class="card"><div class="bar" style="margin-bottom:6px"><h3 style="margin:0;flex:1">${esc(ENT[k.e2].l)} (${k.rows.length})</h3>${k.f?`<button class="btn s noprint" data-add="${k.e2}|${k.f}">+ Ajouter</button>`:''}</div>${k.rows.length?tableHTML(k.e2,k.rows,ENT[k.e2].cols.filter(c=>c!==k.f)):'<p class="mute">Aucun.</p>'}</div>`).join('')}
+ ${kids.map(k=>`<div class="card"><div class="bar" style="margin-bottom:6px"><h3 style="margin:0;flex:1">${esc(ENT[k.e2].l)} (${k.rows.length})</h3>${k.f?`<button class="btn s noprint w" data-add="${k.e2}|${k.f}">+ Ajouter</button>`:''}</div>${k.rows.length?tableHTML(k.e2,k.rows,ENT[k.e2].cols.filter(c=>c!==k.f)):'<p class="mute">Aucun.</p>'}</div>`).join('')}
  ${hist.length?`<div class="card"><h3>Historique</h3>${hist.map(j=>`<div class="mute" style="font-size:13.5px">${esc(j.B)} · ${esc(j.C)} · ${esc(j.F)} ${esc(j.G||'')}</div>`).join('')}</div>`:''}`;
  $('#bk').onclick=()=>go('e:'+e);
  if($('#ed')){$('#ed').onclick=()=>openForm(e,r);$('#dup').onclick=()=>{const c=stripCalc(r);delete c.A;openForm(e,null,c)};$('#del').onclick=()=>confirmDel(e,r)}
  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const[e2,f]=b.dataset.add.split('|');const pre={[f]:r.A};if(e2==='DECISIONS_AMM'&&e==='REGISTRE_AMM')pre.C=r.G;openForm(e2,null,pre)});
  if($('#genWf'))$('#genWf').onclick=()=>genWorkflow(r);if($('#genCk'))$('#genCk').onclick=()=>genChecklist(r);
  bindRows()}
-async function genWorkflow(r){const have=new Set((S.data.WORKFLOW||[]).filter(x=>x.B===r.A).map(x=>x.D));let n=0;
+async function genWorkflow(r){if(roGuard())return;const have=new Set((S.data.WORKFLOW||[]).filter(x=>x.B===r.A).map(x=>x.D));let n=0;
  for(const s of S.lists.Etapes||[])if(!have.has(s)){const rec={A:nextId('WORKFLOW'),B:r.A,D:s,I:'À faire'};(S.data.WORKFLOW=S.data.WORKFLOW||[]).push(rec);await putRec('WORKFLOW',rec);n++}
  if(n)await logJ('WORKFLOW',r.A,'Création',n+' étape(s) créée(s)');toast(n?n+' étape(s) créée(s)':'Les 8 étapes existent déjà');refresh()}
-async function genChecklist(r){const have=new Set((S.data.CHECKLIST_DOCS||[]).filter(x=>x.B===r.A).map(x=>x.D));let n=0;const todo=S.catalogue.filter(c=>!have.has(c.code));
+async function genChecklist(r){if(roGuard())return;const have=new Set((S.data.CHECKLIST_DOCS||[]).filter(x=>x.B===r.A).map(x=>x.D));let n=0;const todo=S.catalogue.filter(c=>!have.has(c.code));
  for(const c of todo){const rec={A:nextId('CHECKLIST_DOCS'),B:r.A,D:c.code,H:c.requis==='Oui'?'Oui':c.requis||'À confirmer',I:'Non',P:'Non reçu'};(S.data.CHECKLIST_DOCS=S.data.CHECKLIST_DOCS||[]).push(rec);await putRec('CHECKLIST_DOCS',rec);n++}
  if(n)await logJ('CHECKLIST_DOCS',r.A,'Création',n+' document(s) ajouté(s) à la checklist');toast(n?n+' document(s) ajouté(s)':'La checklist est déjà complète');refresh()}
 
@@ -553,7 +555,7 @@ function options(f,val){let arr=[];
  if(val&&!arr.some(a=>a[0]===val))arr.unshift([val,val+' (hors liste)']);
  return '<option value=""></option>'+arr.map(([v,l])=>`<option value="${esc(v)}" ${v===val?'selected':''}>${esc(l)}</option>`).join('')}
 let FORM=null;
-function openForm(e,r,pre){const m=ENT[e];const vals=r?stripCalc(r):{...pre};FORM={e,id:r?.A||null};
+function openForm(e,r,pre){if(roGuard())return;const m=ENT[e];const vals=r?stripCalc(r):{...pre};FORM={e,id:r?.A||null};
  const fl=FIELDS(e);
  $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><form class="box" id="frm"><h3>${r?'Modifier '+esc(r.A):'Nouveau – '+esc(m.s)}</h3><div class="fg">
  ${fl.map(f=>{const v=vals[f.k]??'';const id='fld_'+f.k;let inp;
@@ -574,7 +576,7 @@ function openForm(e,r,pre){const m=ENT[e];const vals=r?stripCalc(r):{...pre};FOR
   try{await putRec(e,rec);await logJ(e,rec.A,isNew?'Création':'Modification',isNew?'':changed.slice(0,6).join(', '));toast((isNew?'Créé : ':'Enregistré : ')+rec.A);if(isNew){view.ent=e;go('e:'+e,rec.A)}else refresh()}catch(err){toast("Échec de l'enregistrement : "+(err?.message||err))}};
  setTimeout(()=>{const f=document.querySelector('#frm .f');f&&f.focus()},30)}
 function closeForm(){$('#modalRoot').innerHTML='';FORM=null}
-function confirmDel(e,r){let refs=0;for(const e2 in ENT)for(const f of FIELDS(e2))if(f.t==='ref'&&f.ref===e)refs+=(S.data[e2]||[]).filter(x=>x[f.k]===r.A).length;
+function confirmDel(e,r){if(roGuard())return;let refs=0;for(const e2 in ENT)for(const f of FIELDS(e2))if(f.t==='ref'&&f.ref===e)refs+=(S.data[e2]||[]).filter(x=>x[f.k]===r.A).length;
  const gov=['ECHANGES_AUTORITE','PAIEMENTS','DECISIONS_AMM'].includes(e);
  $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><div class="box" style="max-width:520px"><h3>Supprimer ${esc(r.A)} ?</h3>
  <p>${refs?`<b>${refs} enregistrement(s)</b> y font référence et deviendront orphelins. `:''}${gov?'Bonne pratique : ne pas supprimer un échange, un paiement ou une décision – ajoutez plutôt une nouvelle ligne (ex. remboursement). ':''}Cette suppression est définitive (elle reste tracée dans le journal).</p>
@@ -586,21 +588,21 @@ const PFIELDS=[['repLocal','Représentant local'],['pays','Pays de réglementati
 function vParams(){setTitle('Paramètres & listes');const P=S.params;const ln=Object.keys(S.lists).sort();
  $('#main').innerHTML=`<form class="card" id="pf"><h3>Paramètres généraux</h3><p class="mute" style="margin-top:-4px;font-size:13.5px">Les délais et seuils sont des paramètres INTERNES, non officiels tant que la réglementation applicable n’a pas été vérifiée.</p><div class="fg">
  ${PFIELDS.map(([k,l,t])=>`<label for="p_${k}">${esc(l)}<input class="f" id="p_${k}" type="${t==='n'?'number':t==='date'?'date':'text'}" value="${esc(P[k]??'')}"></label>`).join('')}</div>
- <div class="bar" style="margin:14px 0 0"><button class="btn p">Enregistrer les paramètres</button></div></form>
+ <div class="bar w" style="margin:14px 0 0"><button class="btn p">Enregistrer les paramètres</button></div></form>
  <div class="g2"><form class="card" id="lf"><h3>Listes déroulantes</h3><div class="bar"><select class="f" id="ls">${ln.map(n=>`<option ${n===view.plist?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
  <label class="mute" for="lt" style="font-size:13px">Une valeur par ligne</label><textarea class="f" id="lt" style="min-height:240px">${esc((S.lists[view.plist]||[]).join('\n'))}</textarea>
- <div class="bar" style="margin:10px 0 0"><button class="btn p">Enregistrer la liste</button></div></form>
+ <div class="bar w" style="margin:10px 0 0"><button class="btn p">Enregistrer la liste</button></div></form>
  <form class="card" id="xf"><h3>Statuts → phase (KPI) et taux de change</h3><label class="mute" for="ph" style="font-size:13px">Statut = Phase (une ligne par statut)</label><textarea class="f" id="ph" style="min-height:170px">${esc(Object.entries(S.phase).map(([a,b])=>a+' = '+b).join('\n'))}</textarea>
  <label class="mute" for="rt2" style="font-size:13px;display:block;margin-top:10px">Devise = valeur en BIF d'une unité (illustratif)</label><textarea class="f" id="rt2" style="min-height:90px">${esc(Object.entries(S.rates).map(([a,b])=>a+' = '+b).join('\n'))}</textarea>
- <div class="bar" style="margin:10px 0 0"><button class="btn p">Enregistrer</button></div></form></div>
- <div class="card"><div class="bar"><h3 style="margin:0;flex:1">Catalogue des documents CTD (${S.catalogue.length})</h3><button class="btn s" id="addDoc">+ Document</button></div>
+ <div class="bar w" style="margin:10px 0 0"><button class="btn p">Enregistrer</button></div></form></div>
+ <div class="card"><div class="bar"><h3 style="margin:0;flex:1">Catalogue des documents CTD (${S.catalogue.length})</h3><button class="btn s w" id="addDoc">+ Document</button></div>
  <div class="scroll"><table class="t"><thead><tr><th>Code</th><th>Module</th><th>Nom du document</th><th>Requis par défaut</th></tr></thead><tbody>${S.catalogue.map((c,i)=>`<tr data-ci="${i}"><td class="id">${esc(c.code)}</td><td>${esc(c.module)}</td><td>${esc(c.nom)}<div class="mute" style="font-size:12.5px">${esc(c.desc||'')}</div></td><td>${esc(c.requis)}</td></tr>`).join('')}</tbody></table></div></div>`;
- $('#pf').onsubmit=async ev=>{ev.preventDefault();for(const[k,,t]of PFIELDS){let v=$('#p_'+k).value.trim();if(t==='n')v=v===''?'':parseFloat(v);S.params[k]=v}await saveCfg();await logJ('PARAMETRES','—','Modification','Paramètres généraux');toast('Paramètres enregistrés');refresh()};
+ $('#pf').onsubmit=async ev=>{ev.preventDefault();if(roGuard())return;for(const[k,,t]of PFIELDS){let v=$('#p_'+k).value.trim();if(t==='n')v=v===''?'':parseFloat(v);S.params[k]=v}await saveCfg();await logJ('PARAMETRES','—','Modification','Paramètres généraux');toast('Paramètres enregistrés');refresh()};
  $('#ls').onchange=e=>{view.plist=e.target.value;vParams()};
  $('#lf').onsubmit=async ev=>{ev.preventDefault();S.lists[view.plist]=$('#lt').value.split('\n').map(s=>s.trim()).filter(Boolean);await saveCfg();await logJ('PARAMETRES',view.plist,'Modification','Liste');toast('Liste enregistrée')};
  $('#xf').onsubmit=async ev=>{ev.preventDefault();const parse=t=>Object.fromEntries(t.split('\n').map(l=>l.split('=')).filter(a=>a.length>=2).map(([a,...b])=>[a.trim(),b.join('=').trim()]));S.phase=parse($('#ph').value);S.rates=Object.fromEntries(Object.entries(parse($('#rt2').value)).map(([a,b])=>[a,num(b)]));await saveCfg();toast('Enregistré');refresh()};
  $('#addDoc').onclick=()=>docForm(-1);document.querySelectorAll('[data-ci]').forEach(tr=>tr.onclick=()=>docForm(+tr.dataset.ci))}
-function docForm(i){const c=i>=0?S.catalogue[i]:{code:'',module:'Module 1',nom:'',desc:'',requis:'Oui'};
+function docForm(i){if(roGuard())return;const c=i>=0?S.catalogue[i]:{code:'',module:'Module 1',nom:'',desc:'',requis:'Oui'};
  $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><form class="box" id="frm" style="max-width:640px"><h3>${i>=0?'Modifier '+esc(c.code):'Nouveau document du catalogue'}</h3><div class="fg">
  <label for="c1">Code<input class="f" id="c1" value="${esc(c.code)}" required></label><label for="c2">Module CTD<select class="f" id="c2">${(S.lists.Modules||[]).map(m=>`<option ${m===c.module?'selected':''}>${esc(m)}</option>`).join('')}</select></label>
  <label class="wide" for="c3">Nom du document<input class="f" id="c3" value="${esc(c.nom)}" required></label><label class="wide" for="c4">Description<textarea class="f" id="c4">${esc(c.desc||'')}</textarea></label>
@@ -631,11 +633,11 @@ function readXlsx(buf){const wb=XLSX.read(buf,{type:'array',cellDates:true});con
 function vData(){setTitle('Import / export');
  $('#main').innerHTML=`${mode==='db'&&dbEmpty?banner():''}
  <div class="g2"><div class="card"><h3>Exporter</h3><p>Le classeur complet (toutes les bases, valeurs calculées et alertes) ou une sauvegarde intégrale réimportable.</p><div class="bar"><button class="btn p" id="xa">Exporter tout en Excel</button><button class="btn" id="xj">Sauvegarde complète (.json)</button></div></div>
- <div class="card"><h3>Importer</h3><p>Une sauvegarde .json de cette application, ou le classeur <b>AMM_Registre_Management_System</b> (.xlsx, même structure de feuilles). L’import <b>remplace</b> les données actuelles.</p>
+ <div class="card w"><h3>Importer</h3><p>Une sauvegarde .json de cette application, ou le classeur <b>AMM_Registre_Management_System</b> (.xlsx, même structure de feuilles). L’import <b>remplace</b> les données actuelles.</p>
  <label class="btn" for="fi" style="display:inline-flex;align-items:center">Choisir un fichier…</label><input type="file" id="fi" accept=".json,.xlsx,.xlsm" style="position:absolute;left:-9999px"><p id="imsg" class="mute"></p></div></div>
  ${syncCard()}
  <div class="card"><h3>Stockage</h3><p>${mode==='db'?'Les données sont enregistrées dans la <b>base partagée</b> de cette page : toute personne à qui vous donnez accès en modification voit et met à jour le même registre.':(syncOn()?'Les données sont enregistrées sur ce téléphone <b>et synchronisées avec Google Sheets</b>. ':'Les données sont enregistrées <b>dans le navigateur de cet appareil</b>. Faites régulièrement une sauvegarde .json ; vider le navigateur efface les données. ')}</p>
- <div class="bar">${HAS_SEED?'<button class="btn" id="rs">Recharger les données d’origine du classeur</button>':''}${STANDALONE?'<button class="btn" id="cpin">Changer le code PIN</button>':''}<button class="btn d" id="clr">Vider toutes les données</button></div></div>`;
+ <div class="bar">${HAS_SEED?'<button class="btn w" id="rs">Recharger les données d’origine du classeur</button>':''}${STANDALONE?'<button class="btn" id="cpin">Changer le code PIN</button>':''}<button class="btn d w" id="clr">Vider toutes les données</button></div></div>`;
  $('#xa').onclick=exportAll;$('#xj').onclick=backupJSON;bindSync();
  $('#fi').onchange=async ev=>{const file=ev.target.files[0];if(!file)return;const msg=$('#imsg');msg.textContent='Lecture…';
   try{let data,cfg=null,n;if(/\.json$/i.test(file.name)){const o=JSON.parse(await file.text());if(!o.data)throw new Error('fichier non reconnu');data=o.data;cfg={params:o.params,lists:o.lists,catalogue:o.catalogue,phase:o.phase,rates:o.rates};n=Object.values(data).reduce((s,a)=>s+a.length,0)}
@@ -661,17 +663,20 @@ function vHelp(){setTitle('Aide');$('#main').innerHTML=`<div class="card" style=
 <h3>Excel</h3><p>« Import / export » permet d’exporter tout le registre en Excel et de réimporter le classeur d’origine (mêmes noms de feuilles, données à partir de la ligne 6).</p></div>`}
 
 /* ---------- Synchronisation Google Sheets (version installable) ---------- */
-const SYNCKEY='amm-registre-sync';const SY={url:'',key:'',last:'',queue:[],err:''};
+const SYNCKEY='amm-registre-sync';const SY={url:'',key:'',last:'',queue:[],err:'',role:'',readKey:''};
 try{Object.assign(SY,JSON.parse(localStorage.getItem(SYNCKEY)||'{}'))}catch(e){}
 function saveSync(){try{localStorage.setItem(SYNCKEY,JSON.stringify(SY))}catch(e){}}
 const syncOn=()=>STANDALONE&&mode==='local'&&!!SY.url&&!!SY.key;
+const isRO=()=>syncOn()&&SY.role==='lecteur';
+function applyRole(){document.body.classList.toggle('ro',isRO());const t=$('#ttl');if(t&&isRO()&&!t.querySelector('.robadge'))t.insertAdjacentHTML('beforeend','<span class="robadge">Consultation</span>')}
+function roGuard(){if(isRO()){toast('Accès en consultation : seul l’administrateur peut modifier');return true}return false}
 const keysOf=e=>['A',...FIELDS(e).map(f=>f.k)],labelsOf=e=>[label(e,'A'),...FIELDS(e).map(f=>f.l)];
 async function api(body){const r=await fetch(SY.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,key:SY.key}),redirect:'follow'});
  const txt=await r.text();let j;try{j=JSON.parse(txt)}catch(e){const t=(txt.match(/<title>([^<]*)<\/title>/i)||[])[1]||'';const low=txt.toLowerCase();
   let why='réponse inattendue';if(/accounts\.google|connexion|sign in|se connecter/.test(low))why='Google demande une connexion : réglez « Qui a accès » sur « Tout le monde » puis redéployez';
   else if(/introuvable|not found|dopost|doget/.test(low))why='le script déployé ne contient pas le code AMM : collez-le, enregistrez, puis Gérer les déploiements → Nouvelle version';
   else if(/autoris|authoriz|permission/.test(low))why='le script n’est pas autorisé : exécutez la fonction « autoriser » dans Apps Script';
-  throw new Error(why+(t?' (page reçue : « '+t.trim().slice(0,80)+' »)':''))}if(!j.ok)throw new Error(j.erreur||'erreur du script');return j}
+  throw new Error(why+(t?' (page reçue : « '+t.trim().slice(0,80)+' »)':''))}if(j.role&&j.role!==SY.role){SY.role=j.role;saveSync();applyRole()}if(!j.ok)throw new Error(j.erreur||'erreur du script');return j}
 function syncStatus(){const el=$('#syncInfo');if(!el||!STANDALONE)return;const n=SY.queue.length;
  el.textContent=`Situation au ${fmtD(fromDn(TD))} · `+(!syncOn()?'non synchronisé':SY.err?'⚠ synchro en échec':n?`${n} envoi(s) en attente`:'synchronisé ✓'+(SY.last?' '+SY.last.slice(11):''))}
 function queueOp(op){if(!syncOn())return;if(op.action==='cfg')SY.queue=SY.queue.filter(x=>x.action!=='cfg');SY.queue.push(op);saveSync();syncStatus();flush()}
@@ -689,43 +694,46 @@ async function pullSync(silent){if(!syncOn())return;const ok=await flush();if(!o
   SY.last=nowStamp();SY.err='';saveSync();saveLocal();refresh();if(!silent)toast(`${nR} enregistrement(s) récupéré(s)`)}
  catch(e){SY.err=String(e.message||e);saveSync();syncStatus();if(!silent)toast('Synchronisation impossible : '+SY.err)}}
 let lastPull=0;
-function syncStart(){if(!syncOn())return;pullSync(!BOOT_CONNECT).then(()=>{if(BOOT_CONNECT)toast('Appareil connecté au registre partagé')});lastPull=Date.now();
+function syncStart(){if(!syncOn())return;applyRole();api({action:'ping'}).then(j=>{if(j.cleLecture){SY.readKey=j.cleLecture;saveSync()}}).catch(()=>{});pullSync(!BOOT_CONNECT).then(()=>{if(BOOT_CONNECT)toast('Appareil connecté au registre partagé')});lastPull=Date.now();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastPull>120000){lastPull=Date.now();pullSync(true)}});
  addEventListener('online',()=>flush())}
 function syncCard(){if(!STANDALONE)return '';return `<div class="card"><h3>Synchronisation Google Sheets</h3>
  <p>Relie ce téléphone au Google Sheets « AMM Registre – Base de synchronisation » : chaque saisie y est envoyée, et les données des autres téléphones sont récupérées à l’ouverture.</p>
  <form id="syF"><div class="fg"><label for="syU">URL de l’application Web (Apps Script)<input class="f" id="syU" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(SY.url)}"></label>
  <label for="syK">Clé de synchronisation<input class="f" id="syK" type="password" autocomplete="off" value="${esc(SY.key)}"></label></div>
- <div class="bar" style="margin:12px 0 0"><button class="btn p">Enregistrer et tester</button><button type="button" class="btn" id="syPull" ${syncOn()?'':'disabled'}>Récupérer depuis Google Sheets</button><button type="button" class="btn" id="syPush" ${syncOn()?'':'disabled'}>Envoyer tout vers Google Sheets</button>${SY.url?'<button type="button" class="btn d" id="syOff">Déconnecter</button>':''}</div></form>
- <div class="bar" style="margin:12px 0 0"><button type="button" class="btn p" id="syQR" ${syncOn()?'':'disabled'}>QR code d’installation (autre appareil)</button><button type="button" class="btn" id="syScan">Scanner un QR code de connexion</button></div>
+ <div class="bar" style="margin:12px 0 0"><button class="btn p">Enregistrer et tester</button><button type="button" class="btn" id="syPull" ${syncOn()?'':'disabled'}>Récupérer depuis Google Sheets</button><button type="button" class="btn w" id="syPush" ${syncOn()?'':'disabled'}>Envoyer tout vers Google Sheets</button>${SY.url?'<button type="button" class="btn d" id="syOff">Déconnecter</button>':''}</div></form>
+ <div class="bar" style="margin:12px 0 0"><button type="button" class="btn p w" id="syQR" ${syncOn()?'':'disabled'}>QR code d’installation (autre appareil)</button><button type="button" class="btn" id="syScan">Scanner un QR code de connexion</button></div>
  <p class="mute" id="syMsg" style="font-size:13.5px">${syncOn()?`Dernière synchronisation : ${esc(SY.last||'—')} · ${SY.queue.length} envoi(s) en attente${SY.err?' · <b style="color:var(--red)">'+esc(SY.err)+'</b>':''}`:'Non configurée.'}</p></div>`}
 function bindSync(){if(!$('#syF'))return;const msg=$('#syMsg');
  $('#syF').onsubmit=async ev=>{ev.preventDefault();SY.url=$('#syU').value.trim();SY.key=$('#syK').value.trim();SY.err='';saveSync();msg.textContent='Test de connexion…';
-  try{const j=await api({action:'ping'});msg.textContent=`Connecté à « ${j.nom} ». Récupération…`;await pullSync(false);vData()}catch(e){SY.err=e.message;saveSync();msg.textContent='Échec : '+e.message;syncStatus()}};
+  try{const j=await api({action:'ping'});SY.role=j.role||'admin';SY.readKey=j.cleLecture||'';saveSync();applyRole();msg.textContent=`Connecté à « ${j.nom} » (${SY.role==='lecteur'?'consultation':'administrateur'}). Récupération…`;await pullSync(false);vData()}catch(e){SY.err=e.message;saveSync();msg.textContent='Échec : '+e.message;syncStatus()}};
  if($('#syPull'))$('#syPull').onclick=()=>askConfirm('Remplacer les données de ce téléphone par celles du Google Sheets ?',async()=>{await pullSync(false);vData()});
  if($('#syPush'))$('#syPush').onclick=()=>askConfirm('Remplacer le contenu du Google Sheets par les données de ce téléphone ?',async()=>{msg.textContent='Envoi…';try{await pushAll();toast('Google Sheets mis à jour');vData()}catch(e){msg.textContent='Échec : '+e.message}});
  $('#syQR').onclick=showQR;$('#syScan').onclick=scanQR;
- if($('#syOff'))$('#syOff').onclick=()=>{SY.url='';SY.key='';SY.queue=[];SY.err='';saveSync();syncStatus();vData()}}
+ if($('#syOff'))$('#syOff').onclick=()=>{SY.url='';SY.key='';SY.queue=[];SY.err='';SY.role='';SY.readKey='';saveSync();applyRole();syncStatus();vData()}}
 
 /* ---------- QR code d'installation / connexion ---------- */
 const b64e=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const b64d=t=>decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/'))));
 function appBase(){return location.origin+location.pathname.replace(/index\.html$/,'')}
-function connectLink(withKey){return appBase()+(withKey&&syncOn()?'#connect='+b64e(JSON.stringify({u:SY.url,k:SY.key})):'')}
+function connectLink(mode){if(!syncOn()||mode==='none')return appBase();const admin=mode==='admin';const k=admin?SY.key:SY.readKey;if(!k)return appBase();return appBase()+'#connect='+b64e(JSON.stringify({u:SY.url,k,r:admin?'admin':'lecteur'}))}
 function applyConnect(txt){const m=String(txt||'').match(/#connect=([A-Za-z0-9_-]+)/);if(!m)return false;
- try{const o=JSON.parse(b64d(m[1]));if(!/^https:\/\/script\.google\.com\//.test(o.u)||!o.k)return false;SY.url=o.u;SY.key=o.k;SY.err='';SY.queue=[];saveSync();return true}catch(e){return false}}
+ try{const o=JSON.parse(b64d(m[1]));if(!/^https:\/\/script\.google\.com\//.test(o.u)||!o.k)return false;SY.url=o.u;SY.key=o.k;SY.err='';SY.queue=[];SY.role=o.r||'';saveSync();return true}catch(e){return false}}
 function loadScript(src){return new Promise((ok,ko)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=ko;document.head.append(sc)})}
 async function showQR(){if(!syncOn()){toast('Configurez d’abord la synchronisation Google Sheets');return}
  try{await loadScript('qrcode.js')}catch(e){toast('Générateur de QR code indisponible');return}
- const draw=withKey=>{const q=qrcode(0,'M');q.addData(connectLink(withKey));q.make();return q.createSvgTag({cellSize:5,margin:4,scalable:true})};
+ if(isRO()){toast('Seul l’administrateur peut générer un QR code');return}
+ try{const j=await api({action:'ping'});if(j.cleLecture){SY.readKey=j.cleLecture;saveSync()}}catch(e){}
+ const hasRead=!!SY.readKey;
+ const draw=m=>{const q=qrcode(0,'M');q.addData(connectLink(m));q.make();return q.createSvgTag({cellSize:5,margin:4,scalable:true})};
  $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><div class="box" style="max-width:460px;text-align:center"><h3>Installer sur un autre appareil</h3>
- <div id="qrBox" style="background:#fff;border-radius:12px;padding:8px;max-width:320px;margin:0 auto">${draw(true)}</div>
- <label style="display:flex;gap:8px;align-items:center;justify-content:center;margin:12px 0;font-size:14px"><input type="checkbox" id="qrKey" checked style="width:20px;height:20px"> Inclure la connexion aux données</label>
+ <div id="qrBox" style="background:#fff;border-radius:12px;padding:8px;max-width:320px;margin:0 auto">${draw(hasRead?'lecteur':'admin')}</div>
+ <label for="qrKey" style="display:block;margin:12px 0;font-size:14px;text-align:left">Accès donné au nouvel appareil<select class="f" id="qrKey" style="margin-top:4px">${hasRead?'<option value="lecteur" selected>Consultation uniquement (recommandé)</option>':''}<option value="admin" ${hasRead?'':'selected'}>Administrateur (consultation et modification)</option><option value="none">Installation seule, sans accès aux données</option></select></label>${hasRead?'':'<p class="mute" style="font-size:12.5px;text-align:left">Le script déployé n’a qu’une clé : mettez à jour le script (clé de consultation) pour proposer l’accès en consultation.</p>'}
  <ol style="text-align:left;font-size:14px;padding-left:20px;margin:8px 0"><li>Sur le nouvel appareil, scannez ce code avec l’appareil photo.</li><li>La page s’ouvre et récupère les données du Google Sheets.</li><li>Installez-la : Android → Chrome ⋮ « Installer l’application » ; iPhone → Safari, Partager « Sur l’écran d’accueil ».</li><li>Choisissez le code PIN de cet appareil.</li></ol>
- <p class="mute" style="font-size:12.5px;text-align:left">⚠ Ce QR code contient la clé de synchronisation : toute personne qui le scanne accède au registre. Ne le montrez qu’aux personnes autorisées. Pour révoquer les anciens QR codes, changez la clé dans le script puis sur vos appareils.</p>
+ <p class="mute" style="font-size:12.5px;text-align:left">⚠ Ce QR code contient une clé : toute personne qui le scanne accède au registre (en consultation ou en administration selon le choix ci-dessus). Ne le montrez qu’aux personnes autorisées. Pour révoquer les anciens QR codes, changez la clé dans le script puis sur vos appareils.</p>
  <div class="bar" style="justify-content:center;margin:10px 0 0"><button class="btn" id="qrCopy">Copier le lien</button><button class="btn p" id="cx">Fermer</button></div></div></div>`;
- $('#cx').onclick=closeForm;$('#qrKey').onchange=e=>{$('#qrBox').innerHTML=draw(e.target.checked)};
- $('#qrCopy').onclick=async()=>{try{await navigator.clipboard.writeText(connectLink($('#qrKey').checked));toast('Lien copié')}catch(e){toast('Copie impossible')}}}
+ $('#cx').onclick=closeForm;$('#qrKey').onchange=e=>{$('#qrBox').innerHTML=draw(e.target.value)};
+ $('#qrCopy').onclick=async()=>{try{await navigator.clipboard.writeText(connectLink($('#qrKey').value));toast('Lien copié')}catch(e){toast('Copie impossible')}}}
 let scanStream=null;
 function stopScan(){if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}}
 async function scanQR(){try{await loadScript('jsQR.js')}catch(e){toast('Lecteur de QR code indisponible');return}
