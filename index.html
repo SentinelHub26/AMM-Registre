@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMM Regulatory Management System</title>
+<meta name="claude:search" content="Application de gestion des dossiers d'Autorisation de Mise sur le Marché (AMM) pour un représentant réglementaire local. On y suit le registre des dossiers, les demandeurs, fabricants, produits, échanges avec l'autorité, questions, paiements, décisions, alertes et contrôles qualité. Interface type logiciel métier avec menu latéral bleu nuit, tableaux, fiches et tableau de bord. Aussi appelé registre AMM, suivi réglementaire, regulatory tracker.">
+<meta name="theme-color" content="#0a2540">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AMM Registre">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--bg:light-dark(#f4f7fb,#07182b);--card:light-dark(#fff,#0e2238);--ink:light-dark(#0b1a2b,#e8f0f8);--mute:light-dark(#5a6b7e,#93a7bc);--line:light-dark(#dde5ee,#1e3550);--red:#e5484d;--org:#f08c2e;--yel:#e7b416;--grn:#2f9e6b;--soft:light-dark(#eef4fa,#132b45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:light-dark(#1560b8,var(--sky))}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav.side{background:var(--sea);color:#dce9f6;padding:18px 12px 30px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{padding:4px 8px 16px;border-bottom:1px solid #1f4266;margin-bottom:10px}
+.brand b{display:block;font-size:22px;font-weight:300;color:#fff;line-height:1.1}
+.brand span{font-size:12.5px;color:var(--sky)}
+nav.side h4{margin:16px 8px 4px;font-size:12px;font-weight:600;color:#7fa3c6}
+nav.side a{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 10px;border-radius:8px;color:#dce9f6;text-decoration:none;font-size:14.5px}
+nav.side a:hover{background:#12355a}
+nav.side a.on{background:var(--sky);color:var(--sea);font-weight:600}
+nav.side a i{font-style:normal;font-size:12px;background:#1f4266;color:#fff;border-radius:10px;padding:0 7px}
+nav.side a.on i{background:var(--sea)}
+nav.side a i.r{background:var(--pink)}
+header.top{display:flex;align-items:center;gap:12px;padding:12px 22px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header.top h1{margin:0;font-size:19px;font-weight:600;flex:1}
+header.top small{color:var(--mute);font-size:13px}
+#burger{display:none;border:0;background:var(--sea);color:#fff;border-radius:8px;width:44px;height:40px;font-size:20px;cursor:pointer}
+main{padding:22px;max-width:1400px}
+@media(max-width:600px){header.top small{display:none}header.top h1{font-size:17px}}
+@media(max-width:900px){.app{grid-template-columns:1fr}nav.side{position:fixed;z-index:20;left:0;width:270px;transform:translateX(-100%);transition:transform .2s}nav.side.open{transform:none}#burger{display:block}main{padding:14px}header.top{padding:10px 14px}}
+</style>
+<div class="app">
+<nav class="side" id="side">
+ <div class="brand"><b>AMM Registre</b><span id="brandSub">Gestion réglementaire</span></div>
+ <div id="navlinks"></div>
+</nav>
+<div>
+<header class="top"><button id="burger" aria-label="Menu">☰</button><h1 id="ttl">Tableau de bord</h1><small id="syncInfo"></small></header>
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 14px;cursor:pointer;min-height:40px;font-weight:500}
+.btn:hover{border-color:var(--sky)}
+.btn.p{background:var(--sea);color:#fff;border-color:var(--sea)}
+:root:not([data-theme=light]) .btn.p{background:light-dark(var(--sea),var(--sky));color:light-dark(#fff,var(--sea))}
+.btn.d{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent)}
+.btn.s{padding:5px 10px;min-height:32px;font-size:13.5px}
+input.f,select.f,textarea.f{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 10px;font-size:16px;width:100%}
+textarea.f{min-height:80px;resize:vertical}
+.bar input.f,.bar select.f{width:auto;min-width:180px;flex:1 1 200px;max-width:340px}
+:focus-visible{outline:3px solid var(--sky);outline-offset:1px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.card h3{margin:0 0 10px;font-size:16px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th{text-align:left;font-weight:600;color:var(--mute);font-size:12.5px;padding:8px;border-bottom:2px solid var(--line);white-space:nowrap;cursor:pointer}
+table.t td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t tbody tr{cursor:pointer}
+table.t tbody tr:hover{background:var(--soft)}
+td.cl{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bd{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12.5px;font-weight:600;white-space:nowrap;background:var(--soft)}
+.bd.r{background:color-mix(in srgb,var(--red) 18%,transparent);color:light-dark(#b3242a,#ff8a8e)}
+.bd.o{background:color-mix(in srgb,var(--org) 20%,transparent);color:light-dark(#a4550c,#ffb470)}
+.bd.y{background:color-mix(in srgb,var(--yel) 22%,transparent);color:light-dark(#7d6200,#ffd75a)}
+.bd.g{background:color-mix(in srgb,var(--grn) 18%,transparent);color:light-dark(#1d7049,#6fd6a4)}
+.id{font-weight:600;white-space:nowrap}
+.empty{color:var(--mute);padding:20px;text-align:center}
+.mute{color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start;white-space:normal;max-width:none}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+</style>
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:default}
+.kpi b{display:block;font-size:34px;font-weight:300;line-height:1.1}
+.kpi span{color:var(--mute);font-size:13.5px}
+.kpi.hot{background:var(--sea);color:#fff;border-color:var(--sea)}.kpi.hot span{color:var(--sky)}
+.kpi.al b{color:var(--pink)}
+.hero{background:var(--sea);color:#fff;border-radius:14px;padding:22px;margin-bottom:16px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px}
+.hero h2{margin:0 0 6px;font-size:clamp(24px,3.4vw,38px);font-weight:300;line-height:1.08}
+.hero p{margin:0;color:#b9d3ea}
+.hero .nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hero .nums div{background:#12355a;border-radius:10px;padding:10px 12px}
+.hero .nums b{display:block;font-size:30px;font-weight:300;color:var(--sky)}
+.hero .nums b.pk{color:var(--pink)}
+.hero .nums span{font-size:13px;color:#b9d3ea}
+@media(max-width:800px){.hero{grid-template-columns:1fr}}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.hb{display:grid;grid-template-columns:minmax(90px,38%) minmax(0,1fr) 40px;gap:8px;align-items:center;margin:6px 0;font-size:13.5px}
+.hb .tr{background:var(--soft);border-radius:6px;height:16px;overflow:hidden}
+.hb .tr div{height:100%;background:var(--sky);border-radius:6px}
+.hb .tr div.pk{background:var(--pink)}
+.cols{display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:10px}
+.cols div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:var(--mute);height:100%;justify-content:flex-end}
+.cols i{display:block;width:70%;background:var(--sky);border-radius:4px 4px 0 0;min-height:2px}
+.cols b{font-size:12px;color:var(--ink)}
+</style>
+<style>
+.dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px 18px}
+.dl div{border-bottom:1px solid var(--line);padding-bottom:6px}
+.dl dt{font-size:12px;color:var(--mute)}
+.dl dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.dl .wide{grid-column:1/-1}
+.calc dd{color:light-dark(#20507f,var(--sky))}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 4px}
+.steps div{flex:1 1 90px;padding:8px;border-radius:8px;background:var(--soft);font-size:12px;border-top:4px solid var(--line)}
+.steps div.ok{border-top-color:var(--grn)}.steps div.cur{border-top-color:var(--sky)}.steps div.bl{border-top-color:var(--red)}
+.modal{position:fixed;inset:0;background:rgba(5,15,30,.55);display:flex;align-items:flex-start;justify-content:center;z-index:50;padding:3vh 10px;overflow-y:auto}
+.modal .box{background:var(--card);border-radius:14px;max-width:900px;width:100%;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.modal h3{margin:0 0 14px;font-size:19px}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.fg label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.fg label.wide{grid-column:1/-1}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--sea);color:#fff;padding:10px 18px;border-radius:10px;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.ban{background:color-mix(in srgb,var(--sky) 25%,var(--card));border:1px solid var(--sky);border-radius:12px;padding:14px;margin-bottom:16px}
+details.ctl{border-bottom:1px solid var(--line);padding:8px 0}
+details.ctl summary{cursor:pointer;display:flex;gap:10px;align-items:center}
+details.ctl summary span{flex:1}
+@media print{nav.side,header.top,.bar,.noprint{display:none!important}.app{display:block}main{padding:0}.card{border:0}}
+</style>
+<main id="main"><p class="mute">Chargement…</p></main>
+</div>
+</div>
+<div id="modalRoot"></div>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<script type="application/json" id="schema">{"DEMANDEURS": {"fields": [{"k": "B", "l": "Nom officiel du demandeur", "t": "text"}, {"k": "C", "l": "Type de demandeur", "t": "list", "list": "TypesDemandeur"}, {"k": "D", "l": "Pays d'établissement", "t": "pays"}, {"k": "E", "l": "Adresse complète", "t": "textarea"}, {"k": "F", "l": "Ville", "t": "text"}, {"k": "G", "l": "Nom du responsable réglementaire", "t": "text"}, {"k": "H", "l": "Adresse e-mail", "t": "text"}, {"k": "I", "l": "Téléphone", "t": "text"}, {"k": "J", "l": "Site web", "t": "text"}, {"k": "K", "l": "Numéro d'identification fiscale", "t": "text"}, {"k": "L", "l": "Statut du partenariat", "t": "list", "list": "StatutsPartenariat"}, {"k": "M", "l": "Date de début de collaboration", "t": "date"}, {"k": "N", "l": "Date de fin du mandat", "t": "date"}, {"k": "O", "l": "Référence du contrat ou mandat", "t": "text"}, {"k": "P", "l": "Lien vers le dossier documentaire", "t": "url"}, {"k": "R", "l": "Observations", "t": "textarea"}], "headers": {"A": "Applicant ID", "B": "Nom officiel du demandeur", "C": "Type de demandeur", "D": "Pays d'établissement", "E": "Adresse complète", "F": "Ville", "G": "Nom du responsable réglementaire", "H": "Adresse e-mail", "I": "Téléphone", "J": "Site web", "K": "Numéro d'identification fiscale", "L": "Statut du partenariat", "M": "Date de début de collaboration", "N": "Date de fin du mandat", "O": "Référence du contrat ou mandat", "P": "Lien vers le dossier documentaire", "Q": "Ouvrir – Lien vers le dossier documentaire", "R": "Observations", "S": "Nb laboratoires liés", "T": "Nb produits", "U": "Nb dossiers AMM", "V": "Nb dossiers actifs", "W": "Mandat valide ?"}}, "FABRICANTS": {"fields": [{"k": "B", "l": "Nom du fabricant", "t": "text"}, {"k": "C", "l": "Pays", "t": "pays"}, {"k": "D", "l": "Adresse", "t": "textarea"}, {"k": "E", "l": "Site de fabrication", "t": "text"}, {"k": "F", "l": "Type d'activité", "t": "list", "list": "TypesActivite"}, {"k": "G", "l": "Fabricant du produit fini", "t": "list", "list": "OuiNon"}, {"k": "H", "l": "Fabricant de substance active", "t": "list", "list": "OuiNon"}, {"k": "I", "l": "Fabricant des excipients", "t": "list", "list": "OuiNon"}, {"k": "J", "l": "Fabricant du conditionnement primaire", "t": "list", "list": "OuiNon"}, {"k": "K", "l": "Fabricant du conditionnement secondaire", "t": "list", "list": "OuiNon"}, {"k": "L", "l": "Contact réglementaire", "t": "text"}, {"k": "M", "l": "Certification GMP/BPF (n°)", "t": "text"}, {"k": "N", "l": "Autorité ayant délivré la certification", "t": "text"}, {"k": "O", "l": "Date d'émission", "t": "date"}, {"k": "P", "l": "Date d'expiration", "t": "date"}, {"k": "R", "l": "Lien vers les certificats", "t": "url"}, {"k": "V", "l": "Observations", "t": "textarea"}], "headers": {"A": "Manufacturer ID", "B": "Nom du fabricant", "C": "Pays", "D": "Adresse", "E": "Site de fabrication", "F": "Type d'activité", "G": "Fabricant du produit fini", "H": "Fabricant de substance active", "I": "Fabricant des excipients", "J": "Fabricant du conditionnement primaire", "K": "Fabricant du conditionnement secondaire", "L": "Contact réglementaire", "M": "Certification GMP/BPF (n°)", "N": "Autorité ayant délivré la certification", "O": "Date d'émission", "P": "Date d'expiration", "Q": "Statut de certification", "R": "Lien vers les certificats", "S": "Ouvrir – Lien vers les certificats", "T": "Nb produits concernés", "U": "Produits concernés", "V": "Observations"}}, "PAYS": {"fields": [{"k": "B", "l": "Nom du pays", "t": "text"}, {"k": "C", "l": "Code ISO", "t": "text"}, {"k": "D", "l": "Région géographique", "t": "list", "list": "Regions"}], "headers": {"A": "Country ID", "B": "Nom du pays", "C": "Code ISO", "D": "Région géographique", "E": "Pays d'origine du produit (nb produits)", "F": "Pays du fabricant (nb sites)", "G": "Pays du demandeur (nb demandeurs)", "H": "Nb produits fabriqués dans ce pays", "I": "Nb dossiers (pays de fabrication)"}}, "PRODUITS": {"fields": [{"k": "B", "l": "Nom commercial", "t": "text"}, {"k": "C", "l": "Dénomination commune internationale (DCI)", "t": "text"}, {"k": "D", "l": "Composition qualitative et quantitative", "t": "textarea"}, {"k": "E", "l": "Dosage", "t": "text"}, {"k": "F", "l": "Forme pharmaceutique", "t": "list", "list": "Formes"}, {"k": "G", "l": "Voie d'administration", "t": "list", "list": "Voies"}, {"k": "H", "l": "Classe thérapeutique", "t": "list", "list": "ClassesTherap"}, {"k": "I", "l": "Catégorie réglementaire", "t": "list", "list": "CatPharma"}, {"k": "J", "l": "Type de produit", "t": "list", "list": "TypesProduit"}, {"k": "K", "l": "Présentation commerciale", "t": "text"}, {"k": "L", "l": "Conditionnement primaire", "t": "text"}, {"k": "M", "l": "Conditionnement secondaire", "t": "text"}, {"k": "N", "l": "Durée de conservation", "t": "text"}, {"k": "O", "l": "Conditions de stockage", "t": "textarea"}, {"k": "P", "l": "Numéro de lot de référence", "t": "text"}, {"k": "Q", "l": "Pays d'origine", "t": "pays"}, {"k": "R", "l": "Pays de fabrication", "t": "pays"}, {"k": "S", "l": "Demandeur (Applicant ID)", "t": "ref", "ref": "DEMANDEURS"}, {"k": "T", "l": "Fabricant du produit fini (Manufacturer ID)", "t": "ref", "ref": "FABRICANTS"}, {"k": "X", "l": "Date de première création", "t": "date"}, {"k": "Z", "l": "Observations", "t": "textarea"}, {"k": "AA", "l": "Code ATC", "t": "text"}, {"k": "AB", "l": "Laboratoire titulaire (Lab ID)", "t": "ref", "ref": "LABORATOIRES"}, {"k": "AC", "l": "N° AMM dans le pays d'origine", "t": "text"}, {"k": "AD", "l": "Date d'expiration AMM pays d'origine", "t": "date"}, {"k": "AE", "l": "Excipients à effet notoire", "t": "text"}, {"k": "AF", "l": "Chaîne du froid requise ?", "t": "list", "list": "OuiNon"}, {"k": "AG", "l": "Code GTIN / EAN principal", "t": "text"}, {"k": "AH", "l": "Responsable produit", "t": "list", "list": "Responsables"}, {"k": "AI", "l": "Date de dernière revue des données", "t": "date"}, {"k": "AJ", "l": "Lien vers le dossier produit", "t": "url"}, {"k": "AM", "l": "Nb présentations", "t": "num"}], "headers": {"A": "Product ID", "B": "Nom commercial", "C": "Dénomination commune internationale (DCI)", "D": "Composition qualitative et quantitative", "E": "Dosage", "F": "Forme pharmaceutique", "G": "Voie d'administration", "H": "Classe thérapeutique", "I": "Catégorie réglementaire", "J": "Type de produit", "K": "Présentation commerciale", "L": "Conditionnement primaire", "M": "Conditionnement secondaire", "N": "Durée de conservation", "O": "Conditions de stockage", "P": "Numéro de lot de référence", "Q": "Pays d'origine", "R": "Pays de fabrication", "S": "Demandeur (Applicant ID)", "T": "Fabricant du produit fini (Manufacturer ID)", "U": "Nom du demandeur", "V": "Nom du fabricant du produit fini", "W": "Statut du produit", "X": "Date de première création", "Y": "Nb procédures", "Z": "Observations", "AA": "Code ATC", "AB": "Laboratoire titulaire (Lab ID)", "AC": "N° AMM dans le pays d'origine", "AD": "Date d'expiration AMM pays d'origine", "AE": "Excipients à effet notoire", "AF": "Chaîne du froid requise ?", "AG": "Code GTIN / EAN principal", "AH": "Responsable produit", "AI": "Date de dernière revue des données", "AJ": "Lien vers le dossier produit", "AK": "Ouvrir – Lien vers le dossier produit", "AL": "Nom du laboratoire titulaire", "AM": "Nb présentations", "AN": "Nb fabricants / sites liés", "AO": "Statut GMP du fabricant du produit fini", "AP": "N° AMM local (décision)", "AQ": "Date d'expiration AMM locale", "AR": "Jours avant expiration AMM", "AS": "Champs obligatoires manquants", "AT": "Score de complétude des données", "AU": "Doublon possible ?", "AV": "Anomalies produit", "AW": "anom_raw"}}, "REGISTRE_AMM": {"fields": [{"k": "C", "l": "Référence du demandeur (Applicant ID)", "t": "ref", "ref": "DEMANDEURS"}, {"k": "E", "l": "Référence du laboratoire fabricant (Lab ID)", "t": "ref", "ref": "LABORATOIRES"}, {"k": "G", "l": "Product ID", "t": "ref", "ref": "PRODUITS"}, {"k": "M", "l": "Type de procédure", "t": "list", "list": "TypesProcedure"}, {"k": "N", "l": "Type de dossier", "t": "list", "list": "TypesDossier"}, {"k": "O", "l": "Date de réception du mandat", "t": "date"}, {"k": "P", "l": "Date de réception du dossier initial", "t": "date"}, {"k": "Q", "l": "Date de début de vérification", "t": "date"}, {"k": "T", "l": "Date de validation interne", "t": "date"}, {"k": "U", "l": "Date de transmission à l'autorité", "t": "date"}, {"k": "V", "l": "Numéro officiel de dépôt", "t": "text"}, {"k": "W", "l": "Date de dépôt officiel", "t": "date"}, {"k": "AE", "l": "Statut réglementaire actuel", "t": "list", "list": "StatutsDossier"}, {"k": "AH", "l": "Responsable du suivi", "t": "list", "list": "Responsables"}, {"k": "AK", "l": "Prochaine action", "t": "text"}, {"k": "AL", "l": "Date limite de la prochaine action", "t": "date"}, {"k": "AV", "l": "Observations", "t": "textarea"}], "headers": {"A": "Dossier ID", "B": "Référence interne AMM", "C": "Référence du demandeur (Applicant ID)", "D": "Nom du demandeur", "E": "Référence du laboratoire fabricant (Lab ID)", "F": "Nom du laboratoire fabricant", "G": "Product ID", "H": "Nom commercial", "I": "DCI", "J": "Fabricant", "K": "Pays de fabrication", "L": "Catégorie du produit", "M": "Type de procédure", "N": "Type de dossier", "O": "Date de réception du mandat", "P": "Date de réception du dossier initial", "Q": "Date de début de vérification", "R": "Taux de complétude documentaire", "S": "Statut de complétude", "T": "Date de validation interne", "U": "Date de transmission à l'autorité", "V": "Numéro officiel de dépôt", "W": "Date de dépôt officiel", "X": "Référence de paiement (dernier)", "Y": "Montant des frais réglementaires (devise de réf.)", "Z": "Devise", "AA": "Montant payé (devise de réf.)", "AB": "Solde restant (devise de réf.)", "AC": "Statut du paiement", "AD": "Date de paiement (dernière)", "AE": "Statut réglementaire actuel", "AF": "Phase", "AG": "Dossier actif ?", "AH": "Responsable du suivi", "AI": "last_raw", "AJ": "Dernière activité enregistrée (auto)", "AK": "Prochaine action", "AL": "Date limite de la prochaine action", "AM": "Nombre de jours écoulés", "AN": "Nombre de jours depuis le dépôt", "AO": "En retard ?", "AP": "Étape du workflow atteinte", "AQ": "Décision officielle (statut)", "AR": "Date de décision", "AS": "Numéro officiel AMM", "AT": "Date d'expiration AMM", "AU": "Année du dossier", "AV": "Observations", "AW": "Contrôle qualité", "AX": "Niveau d'alerte", "AY": "d_incomplet", "AZ": "s_incomplet", "BA": "d_transm", "BB": "s_transm", "BC": "d_inact", "BD": "s_inact", "BE": "s_port", "BF": "s_rpt"}}, "CHECKLIST_DOCS": {"fields": [{"k": "B", "l": "Dossier ID", "t": "ref", "ref": "REGISTRE_AMM"}, {"k": "D", "l": "Code du document (catalogue)", "t": "doc"}, {"k": "H", "l": "Document requis", "t": "list", "list": "Requis"}, {"k": "I", "l": "Document reçu", "t": "list", "list": "OuiNon"}, {"k": "J", "l": "Date de réception", "t": "date"}, {"k": "K", "l": "Version", "t": "text"}, {"k": "L", "l": "Langue", "t": "list", "list": "Langues"}, {"k": "M", "l": "Date d'émission", "t": "date"}, {"k": "N", "l": "Date d'expiration", "t": "date"}, {"k": "P", "l": "Statut de conformité", "t": "list", "list": "StatutsDoc"}, {"k": "R", "l": "Observations", "t": "textarea"}, {"k": "S", "l": "Responsable de la vérification", "t": "list", "list": "Responsables"}, {"k": "T", "l": "Lien hypertexte vers le fichier", "t": "url"}, {"k": "V", "l": "Date de dernière vérification", "t": "date"}], "headers": {"A": "Document ID", "B": "Dossier ID", "C": "Demandeur", "D": "Code du document (catalogue)", "E": "Module CTD", "F": "Nom du document", "G": "Description", "H": "Document requis", "I": "Document reçu", "J": "Date de réception", "K": "Version", "L": "Langue", "M": "Date d'émission", "N": "Date d'expiration", "O": "Statut de validité", "P": "Statut de conformité", "Q": "Statut effectif (auto)", "R": "Observations", "S": "Responsable de la vérification", "T": "Lien hypertexte vers le fichier", "U": "Ouvrir – Lien hypertexte vers le fichier", "V": "Date de dernière vérification", "W": "d_manq", "X": "s_manq", "Y": "d_exp", "Z": "s_exp", "AA": "s_rpt", "AB": "Product ID (auto)"}}, "ECHANGES_AUTORITE": {"fields": [{"k": "B", "l": "Dossier ID", "t": "ref", "ref": "REGISTRE_AMM"}, {"k": "E", "l": "Type d'interaction", "t": "list", "list": "TypesCorresp"}, {"k": "F", "l": "Sens", "t": "list", "list": "Sens"}, {"k": "G", "l": "Date de transmission", "t": "date"}, {"k": "H", "l": "Date de réception", "t": "date"}, {"k": "I", "l": "Objet de la correspondance", "t": "textarea"}, {"k": "J", "l": "Nature de la demande", "t": "textarea"}, {"k": "K", "l": "Observations de l'autorité", "t": "textarea"}, {"k": "L", "l": "Document concerné", "t": "text"}, {"k": "M", "l": "Action demandée au demandeur", "t": "textarea"}, {"k": "N", "l": "Responsable de l’action", "t": "list", "list": "Responsables"}, {"k": "O", "l": "Date de transmission au demandeur", "t": "date"}, {"k": "P", "l": "Date de réception de la réponse", "t": "date"}, {"k": "Q", "l": "Date de réponse à l'autorité", "t": "date"}, {"k": "R", "l": "Statut de traitement", "t": "list", "list": "StatutsTraitement"}, {"k": "S", "l": "Lien vers la correspondance", "t": "url"}, {"k": "U", "l": "Commentaires", "t": "textarea"}], "headers": {"A": "Interaction ID", "B": "Dossier ID", "C": "Demandeur", "D": "Référence officielle du dossier", "E": "Type d'interaction", "F": "Sens", "G": "Date de transmission", "H": "Date de réception", "I": "Objet de la correspondance", "J": "Nature de la demande", "K": "Observations de l'autorité", "L": "Document concerné", "M": "Action demandée au demandeur", "N": "Responsable de l’action", "O": "Date de transmission au demandeur", "P": "Date de réception de la réponse", "Q": "Date de réponse à l'autorité", "R": "Statut de traitement", "S": "Lien vers la correspondance", "T": "Ouvrir – Lien vers la correspondance", "U": "Commentaires", "V": "Jours de traitement"}}, "QUERIES": {"fields": [{"k": "B", "l": "Dossier ID", "t": "ref", "ref": "REGISTRE_AMM"}, {"k": "D", "l": "Référence de la correspondance (Interaction ID)", "t": "ref", "ref": "ECHANGES_AUTORITE"}, {"k": "E", "l": "Cycle Q/R n°", "t": "num"}, {"k": "F", "l": "Module CTD concerné", "t": "list", "list": "Modules"}, {"k": "G", "l": "Question de l'autorité", "t": "textarea"}, {"k": "H", "l": "Date de réception", "t": "date"}, {"k": "I", "l": "Date de transmission au demandeur", "t": "date"}, {"k": "J", "l": "Responsable de la réponse", "t": "list", "list": "Responsables"}, {"k": "K", "l": "Date limite de réponse", "t": "date"}, {"k": "L", "l": "Réponse reçue", "t": "list", "list": "OuiNon"}, {"k": "M", "l": "Date de réception de la réponse", "t": "date"}, {"k": "N", "l": "Documents complémentaires requis", "t": "textarea"}, {"k": "O", "l": "Date de transmission à l'autorité", "t": "date"}, {"k": "P", "l": "Statut de résolution", "t": "list", "list": "StatutsQuery"}, {"k": "U", "l": "Commentaires", "t": "textarea"}], "headers": {"A": "Query ID", "B": "Dossier ID", "C": "Demandeur", "D": "Référence de la correspondance (Interaction ID)", "E": "Cycle Q/R n°", "F": "Module CTD concerné", "G": "Question de l'autorité", "H": "Date de réception", "I": "Date de transmission au demandeur", "J": "Responsable de la réponse", "K": "Date limite de réponse", "L": "Réponse reçue", "M": "Date de réception de la réponse", "N": "Documents complémentaires requis", "O": "Date de transmission à l'autorité", "P": "Statut de résolution", "Q": "Date limite effective", "R": "Statut effectif (auto)", "S": "Question ouverte ?", "T": "Nombre de jours de traitement", "U": "Commentaires", "V": "d_q", "W": "s_q", "X": "s_rpt", "Y": "Product ID (auto)"}}, "PAIEMENTS": {"fields": [{"k": "B", "l": "Dossier ID", "t": "ref", "ref": "REGISTRE_AMM"}, {"k": "C", "l": "Nature de l'écriture", "t": "list", "list": "NaturesPaiement"}, {"k": "F", "l": "Type de frais", "t": "list", "list": "TypesFrais"}, {"k": "G", "l": "Référence de facture", "t": "text"}, {"k": "H", "l": "Montant attendu (+ ajustement)", "t": "num"}, {"k": "I", "l": "Montant payé (remboursement : montant négatif, exclu du solde)", "t": "num"}, {"k": "J", "l": "Devise", "t": "list", "list": "Devises"}, {"k": "K", "l": "Date d'émission", "t": "date"}, {"k": "L", "l": "Date limite de paiement", "t": "date"}, {"k": "M", "l": "Date de paiement", "t": "date"}, {"k": "N", "l": "Référence de transaction", "t": "text"}, {"k": "O", "l": "Bénéficiaire", "t": "text"}, {"k": "R", "l": "Justificatif de paiement", "t": "url"}, {"k": "T", "l": "Observations", "t": "textarea"}], "headers": {"A": "Payment ID", "B": "Dossier ID", "C": "Nature de l'écriture", "D": "Demandeur", "E": "Produit", "F": "Type de frais", "G": "Référence de facture", "H": "Montant attendu (+ ajustement)", "I": "Montant payé (remboursement : montant négatif, exclu du solde)", "J": "Devise", "K": "Date d'émission", "L": "Date limite de paiement", "M": "Date de paiement", "N": "Référence de transaction", "O": "Bénéficiaire", "P": "Statut de paiement (facture)", "Q": "Solde restant (facture, devise de la ligne)", "R": "Justificatif de paiement", "S": "Ouvrir – Justificatif de paiement", "T": "Observations", "U": "Taux vers devise de réf.", "V": "Attendu (devise de réf.)", "W": "Payé (devise de réf.)", "X": "cle", "Y": "att_f", "Z": "pay_f", "AA": "lim_f", "AB": "d_p", "AC": "s_p", "AD": "s_rpt"}}, "DECISIONS_AMM": {"fields": [{"k": "B", "l": "Dossier ID", "t": "ref", "ref": "REGISTRE_AMM"}, {"k": "C", "l": "Product ID", "t": "ref", "ref": "PRODUITS"}, {"k": "D", "l": "Numéro officiel AMM (à saisir depuis la décision)", "t": "text"}, {"k": "E", "l": "Date de décision", "t": "date"}, {"k": "F", "l": "Date de délivrance", "t": "date"}, {"k": "G", "l": "Date de début de validité", "t": "date"}, {"k": "H", "l": "Date d'expiration", "t": "date"}, {"k": "J", "l": "Titulaire de l'AMM", "t": "text"}, {"k": "K", "l": "Fabricant autorisé", "t": "text"}, {"k": "L", "l": "Sites de fabrication autorisés", "t": "textarea"}, {"k": "M", "l": "Présentations autorisées", "t": "textarea"}, {"k": "N", "l": "Conditions particulières", "t": "textarea"}, {"k": "O", "l": "Statut de l’AMM", "t": "list", "list": "StatutsAMM"}, {"k": "P", "l": "Lien vers le certificat", "t": "url"}, {"k": "S", "l": "Observations", "t": "textarea"}], "headers": {"A": "AMM ID", "B": "Dossier ID", "C": "Product ID", "D": "Numéro officiel AMM (à saisir depuis la décision)", "E": "Date de décision", "F": "Date de délivrance", "G": "Date de début de validité", "H": "Date d'expiration", "I": "Durée de validité (années)", "J": "Titulaire de l'AMM", "K": "Fabricant autorisé", "L": "Sites de fabrication autorisés", "M": "Présentations autorisées", "N": "Conditions particulières", "O": "Statut de l’AMM", "P": "Lien vers le certificat", "Q": "Ouvrir – Lien vers le certificat", "R": "Date prévue de renouvellement", "S": "Observations", "T": "Produit", "U": "Demandeur", "V": "Jours avant expiration", "W": "Statut effectif (auto)", "X": "d_exp", "Y": "s_exp", "Z": "d_renouv", "AA": "s_renouv", "AB": "s_rpt"}}, "VARIATIONS_RENOUV": {"fields": [{"k": "B", "l": "AMM ID", "t": "ref", "ref": "DECISIONS_AMM"}, {"k": "C", "l": "Dossier ID (procédure liée)", "t": "ref", "ref": "REGISTRE_AMM"}, {"k": "G", "l": "Type de modification", "t": "list", "list": "TypesVariation"}, {"k": "H", "l": "Description", "t": "textarea"}, {"k": "I", "l": "Justification", "t": "textarea"}, {"k": "J", "l": "Date de demande du titulaire", "t": "date"}, {"k": "K", "l": "Date de réception des documents", "t": "date"}, {"k": "L", "l": "Date de dépôt", "t": "date"}, {"k": "M", "l": "Référence officielle", "t": "text"}, {"k": "N", "l": "Statut", "t": "list", "list": "StatutsVariation"}, {"k": "O", "l": "Date de décision", "t": "date"}, {"k": "P", "l": "Nouvelle date d'expiration (si applicable)", "t": "date"}, {"k": "Q", "l": "Documents justificatifs", "t": "url"}, {"k": "S", "l": "Observations", "t": "textarea"}], "headers": {"A": "Variation ID", "B": "AMM ID", "C": "Dossier ID (procédure liée)", "D": "Product ID", "E": "Produit", "F": "Demandeur", "G": "Type de modification", "H": "Description", "I": "Justification", "J": "Date de demande du titulaire", "K": "Date de réception des documents", "L": "Date de dépôt", "M": "Référence officielle", "N": "Statut", "O": "Date de décision", "P": "Nouvelle date d'expiration (si applicable)", "Q": "Documents justificatifs", "R": "Ouvrir – Documents justificatifs", "S": "Observations", "T": "Jours depuis le dépôt", "U": "d_var", "V": "s_var", "W": "s_rpt"}}, "MANDATS": {"fields": [{"k": "B", "l": "Applicant ID", "t": "ref", "ref": "DEMANDEURS"}, {"k": "C", "l": "Laboratoire (Lab ID)", "t": "ref", "ref": "LABORATOIRES"}, {"k": "D", "l": "Produits concernés", "t": "text"}, {"k": "E", "l": "Date de signature", "t": "date"}, {"k": "F", "l": "Date de prise d’effet", "t": "date"}, {"k": "G", "l": "Date d'expiration", "t": "date"}, {"k": "H", "l": "Étendue du mandat", "t": "textarea"}, {"k": "I", "l": "Territoire concerné", "t": "text"}, {"k": "J", "l": "Exclusivité éventuelle", "t": "list", "list": "OuiNon"}, {"k": "K", "l": "Conditions financières", "t": "textarea"}, {"k": "L", "l": "Statut du mandat", "t": "list", "list": "StatutsMandat"}, {"k": "M", "l": "Document contractuel", "t": "url"}], "headers": {"A": "Mandate ID", "B": "Applicant ID", "C": "Laboratoire (Lab ID)", "D": "Produits concernés", "E": "Date de signature", "F": "Date de prise d’effet", "G": "Date d'expiration", "H": "Étendue du mandat", "I": "Territoire concerné", "J": "Exclusivité éventuelle", "K": "Conditions financières", "L": "Statut du mandat", "M": "Document contractuel", "N": "Ouvrir – Document contractuel", "O": "Date d'alerte de renouvellement", "P": "Demandeur", "Q": "Laboratoire", "R": "Statut effectif (auto)", "S": "Jours avant expiration", "T": "d_alerte", "U": "seq_alerte"}}, "LABORATOIRES": {"fields": [{"k": "B", "l": "Nom du laboratoire", "t": "text"}, {"k": "C", "l": "Pays", "t": "pays"}, {"k": "D", "l": "Adresse", "t": "textarea"}, {"k": "E", "l": "Ville", "t": "text"}, {"k": "F", "l": "Contact", "t": "text"}, {"k": "G", "l": "E-mail", "t": "text"}, {"k": "H", "l": "Téléphone", "t": "text"}, {"k": "I", "l": "Site web", "t": "text"}, {"k": "J", "l": "Statut", "t": "list", "list": "StatutsPartenariat"}, {"k": "K", "l": "Observations", "t": "textarea"}], "headers": {"A": "Lab ID", "B": "Nom du laboratoire", "C": "Pays", "D": "Adresse", "E": "Ville", "F": "Contact", "G": "E-mail", "H": "Téléphone", "I": "Site web", "J": "Statut", "K": "Observations", "L": "Nb demandeurs liés", "M": "Nb dossiers AMM"}}, "LIENS_DEM_LABO": {"fields": [{"k": "B", "l": "Applicant ID", "t": "ref", "ref": "DEMANDEURS"}, {"k": "C", "l": "Lab ID", "t": "ref", "ref": "LABORATOIRES"}, {"k": "D", "l": "Début", "t": "date"}, {"k": "E", "l": "Fin", "t": "date"}, {"k": "F", "l": "Statut", "t": "list", "list": "StatutsPartenariat"}], "headers": {"A": "Lien ID", "B": "Applicant ID", "C": "Lab ID", "D": "Début", "E": "Fin", "F": "Statut", "G": "Demandeur", "H": "Laboratoire"}}, "LIENS_PROD_FAB": {"fields": [{"k": "B", "l": "Product ID", "t": "ref", "ref": "PRODUITS"}, {"k": "C", "l": "Manufacturer ID", "t": "ref", "ref": "FABRICANTS"}, {"k": "D", "l": "Rôle du fabricant", "t": "list", "list": "RoleFab"}, {"k": "E", "l": "Fabricant principal ?", "t": "list", "list": "OuiNon"}, {"k": "F", "l": "Statut", "t": "text"}, {"k": "G", "l": "Observations", "t": "textarea"}], "headers": {"A": "Lien ID", "B": "Product ID", "C": "Manufacturer ID", "D": "Rôle du fabricant", "E": "Fabricant principal ?", "F": "Statut", "G": "Observations", "H": "Produit", "I": "Fabricant", "J": "Site", "K": "Pays"}}, "ENGAGEMENTS": {"fields": [{"k": "B", "l": "Dossier ID", "t": "ref", "ref": "REGISTRE_AMM"}, {"k": "D", "l": "Partie responsable", "t": "list", "list": "PartiesEng"}, {"k": "E", "l": "Action attendue", "t": "textarea"}, {"k": "F", "l": "Date de l'engagement", "t": "date"}, {"k": "G", "l": "Échéance", "t": "date"}, {"k": "H", "l": "Statut", "t": "list", "list": "StatutsEng"}, {"k": "I", "l": "Date de clôture", "t": "date"}, {"k": "J", "l": "Commentaires", "t": "textarea"}], "headers": {"A": "Engagement ID", "B": "Dossier ID", "C": "Demandeur", "D": "Partie responsable", "E": "Action attendue", "F": "Date de l'engagement", "G": "Échéance", "H": "Statut", "I": "Date de clôture", "J": "Commentaires", "K": "Statut effectif (auto)", "L": "d_e", "M": "s_e"}}, "WORKFLOW": {"fields": [{"k": "B", "l": "Dossier ID", "t": "ref", "ref": "REGISTRE_AMM"}, {"k": "D", "l": "Étape", "t": "list", "list": "Etapes"}, {"k": "F", "l": "Date de début", "t": "date"}, {"k": "G", "l": "Date de fin", "t": "date"}, {"k": "H", "l": "Responsable", "t": "list", "list": "Responsables"}, {"k": "I", "l": "Statut de l’étape", "t": "list", "list": "StatutsEtape"}, {"k": "J", "l": "Justificatif (lien)", "t": "url"}, {"k": "L", "l": "Commentaires", "t": "textarea"}], "headers": {"A": "Étape ID", "B": "Dossier ID", "C": "Demandeur", "D": "Étape", "E": "N°", "F": "Date de début", "G": "Date de fin", "H": "Responsable", "I": "Statut de l’étape", "J": "Justificatif (lien)", "K": "Ouvrir – Justificatif (lien)", "L": "Commentaires"}}, "JOURNAL": {"fields": [{"k": "B", "l": "Date et heure", "t": "text"}, {"k": "C", "l": "Utilisateur", "t": "text"}, {"k": "D", "l": "Feuille", "t": "text"}, {"k": "E", "l": "Enregistrement concerné", "t": "text"}, {"k": "F", "l": "Action", "t": "list", "list": "ActionsJournal"}, {"k": "G", "l": "Détail", "t": "textarea"}], "headers": {"A": "Log ID", "B": "Date et heure", "C": "Utilisateur", "D": "Feuille", "E": "Enregistrement concerné", "F": "Action", "G": "Détail"}}}</script>
+<script type="application/json" id="seed">{"params": {"repLocal": "DKT International Burundi", "pays": "Burundi", "autorite": "ABREMA – Autorité Burundaise de Régulation des Médicaments à usage humain et des Aliments", "version": "1.0", "prefix": "BI-AMM", "devRef": "USD", "dateOverride": "", "T1": 90, "T2": 60, "T3": 30, "T4": 15, "T5": 7, "jaune": 60, "orange": 15, "dComplet": 30, "dTransm": 15, "dInact": 45, "dQuery": 30, "dRenouv": 180, "dVar": 90, "utilisateur": ""}, "lists": {"ActionsJournal": ["Création", "Modification", "Suppression logique", "Validation", "Archivage", "Export", "Autre"], "CatPharma": ["Princeps", "Générique", "Biosimilaire", "Hybride", "Prescription obligatoire", "Vente libre (OTC)", "Autre"], "ClassesTherap": ["Antalgique / antipyrétique", "Antibiotique", "Antipaludique", "Vaccin", "Antidiabétique", "Anti-inflammatoire", "Gastro-entérologie", "Phytothérapie", "Supplémentation", "Diagnostic", "Dispositif de soin", "Autre", "Contraception / santé reproductive"], "Etapes": ["1 – Réception du mandat", "2 – Réception du dossier", "3 – Vérification interne", "4 – Validation avant dépôt", "5 – Soumission à l'autorité", "6 – Évaluation réglementaire", "7 – Décision", "8 – Suivi post-AMM"], "Formes": ["Comprimé", "Gélule", "Sirop", "Suspension injectable", "Solution injectable", "Poudre pour solution", "Crème / pommade", "Collyre", "Suppositoire", "Dispositif / kit", "Autre"], "Langues": ["Français", "Anglais", "Autre"], "Modules": ["Module 1", "Module 2", "Module 3", "Module 4", "Module 5", "Hors CTD"], "NaturesPaiement": ["Frais attendus", "Paiement", "Paiement partiel", "Remboursement", "Ajustement"], "NiveauxAlerte": ["Vert", "Jaune", "Orange", "Rouge"], "OuiNon": ["Oui", "Non"], "PartiesEng": ["Demandeur", "Laboratoire", "Fabricant", "Représentant local", "Autorité"], "Regions": ["Afrique de l'Est", "Afrique centrale", "Afrique de l'Ouest", "Afrique australe", "Afrique du Nord", "Europe", "Asie", "Moyen-Orient", "Amériques", "Océanie"], "Requis": ["Oui", "Non", "À confirmer"], "Responsables": [], "RoleFab": ["Produit fini", "Substance active", "Excipient", "Conditionnement primaire", "Conditionnement secondaire", "Contrôle qualité"], "Sens": ["Sortant (vers l'autorité)", "Entrant (de l'autorité)", "Interne"], "StatutsAMM": ["Accordée", "Refusée", "Suspendue", "Retirée", "Expirée", "En renouvellement"], "StatutsCert": ["Valide", "Expire bientôt", "Expiré", "Non renseigné"], "StatutsDoc": ["Non reçu", "Reçu", "En cours de vérification", "Conforme", "Non conforme", "À actualiser", "Expiré", "Non applicable"], "StatutsDossier": ["Mandat reçu", "En préparation", "Vérification interne", "Prêt pour dépôt", "Déposé", "Recevabilité confirmée", "En évaluation", "En attente de compléments", "Approuvé", "Refusé", "Clôturé", "Suspendu", "Retiré par le demandeur"], "StatutsEng": ["Ouvert", "En cours", "Clos"], "StatutsEtape": ["À faire", "En cours", "Terminé", "Bloqué", "Sans objet"], "StatutsMandat": ["Actif", "Suspendu", "Résilié", "Expiré", "En renouvellement"], "StatutsPaiement": ["En attente", "Partiellement payé", "Payé", "En retard", "Aucun frais enregistré", "Non payé"], "StatutsPartenariat": ["Actif", "Suspendu", "Terminé", "En négociation"], "StatutsPresentation": ["Commercialisée", "En cours d'enregistrement", "Prévue", "Suspendue", "Arrêtée"], "StatutsQuery": ["Nouvelle question", "Transmise au demandeur", "En attente de réponse", "Réponse reçue", "En cours de vérification", "Réponse transmise à l'autorité", "Clôturée", "En retard"], "StatutsTraitement": ["Ouvert", "En cours", "En attente de réponse", "Clos"], "StatutsVariation": ["En préparation", "Déposée", "En évaluation", "Complément demandé", "Approuvée", "Refusée", "Retirée"], "TypesActivite": ["Fabrication produit fini", "Fabrication substance active", "Fabrication excipients", "Conditionnement", "Contrôle qualité", "Autre"], "TypesCorresp": ["Dépôt initial", "Accusé de réception", "Demande de complément", "Question technique", "Question administrative", "Demande de clarification", "Notification d'évaluation", "Inspection", "Notification de paiement", "Décision réglementaire", "Autre correspondance"], "TypesDemandeur": ["Laboratoire pharmaceutique", "Société commerciale / distributeur", "Titulaire d'AMM", "Importateur", "ONG", "Autre"], "TypesDossier": ["Nouvelle demande", "Renouvellement", "Variation", "Transfert", "Autre"], "TypesFrais": ["Frais de dépôt", "Frais d'évaluation", "Frais d'analyse", "Frais d'inspection", "Frais de renouvellement", "Frais de variation", "Autres frais"], "TypesProcedure": ["Procédure standard", "Procédure accélérée / abrégée", "Procédure de renouvellement", "Procédure de variation", "Procédure de transfert"], "TypesProduit": ["Médicaments chimiques", "Médicaments biologiques", "Vaccins", "Médicaments traditionnels", "Produits de santé à base de plantes", "Dispositifs médicaux", "Produits de diagnostic in vitro", "Compléments alimentaires", "Produits nutritionnels", "Autres produits de santé"], "TypesRapport": ["1 – Rapport général du portefeuille AMM", "2 – Rapport individuel par demandeur", "3 – Rapport individuel par laboratoire", "4 – Produits en cours d'enregistrement", "5 – Dossiers incomplets", "6 – Dossiers en retard", "7 – Questions réglementaires ouvertes", "8 – Paiements", "9 – AMM accordées", "10 – Renouvellements à préparer", "11 – Variations", "12 – Documents expirés"], "TypesVariation": ["Variation administrative", "Variation de qualité", "Variation de sécurité", "Variation d'efficacité", "Modification du fabricant", "Modification du site de fabrication", "Modification de composition", "Modification du conditionnement", "Modification du titulaire", "Renouvellement", "Transfert d'AMM"], "Voies": ["Orale", "Injectable (IM/IV/SC)", "Cutanée", "Ophtalmique", "Rectale", "Sans objet", "Autre", "Intra-utérine"], "Devises": ["BIF", "USD", "EUR", "CHF"]}, "catalogue": [{"code": "M1-01", "module": "Module 1", "nom": "Formulaire officiel de demande", "desc": "Formulaire de demande d'AMM de l'autorité", "requis": "Oui"}, {"code": "M1-02", "module": "Module 1", "nom": "Lettre de demande", "desc": "Lettre d'accompagnement adressée à l'autorité", "requis": "Oui"}, {"code": "M1-03", "module": "Module 1", "nom": "Lettre de mandat du représentant local", "desc": "Mandat donné au représentant local", "requis": "Oui"}, {"code": "M1-04", "module": "Module 1", "nom": "Procuration / autorisation de représentation", "desc": "Pouvoir de représentation", "requis": "Oui"}, {"code": "M1-05", "module": "Module 1", "nom": "Certificat de libre vente (CPP/FSC)", "desc": "Selon exigences applicables", "requis": "À confirmer"}, {"code": "M1-06", "module": "Module 1", "nom": "Certificat GMP/BPF (notarié)", "desc": "Certificat de bonnes pratiques de fabrication", "requis": "Oui"}, {"code": "M1-07", "module": "Module 1", "nom": "Autorisation de fabrication", "desc": "Licence/autorisation du site de fabrication", "requis": "Oui"}, {"code": "M1-08", "module": "Module 1", "nom": "AMM du pays d'origine (notariée)", "desc": "Si applicable", "requis": "À confirmer"}, {"code": "M1-09", "module": "Module 1", "nom": "Certificat d'enregistrement du demandeur", "desc": "Statut juridique du demandeur", "requis": "Oui"}, {"code": "M1-10", "module": "Module 1", "nom": "Déclaration du demandeur", "desc": "Déclaration signée", "requis": "Oui"}, {"code": "M1-11", "module": "Module 1", "nom": "Preuve de paiement des frais", "desc": "Disponibilité et numéro du document", "requis": "Oui"}, {"code": "M1-12", "module": "Module 1", "nom": "Étiquetage", "desc": "Maquettes d'étiquetage", "requis": "Oui"}, {"code": "M1-13", "module": "Module 1", "nom": "Notice patient", "desc": "Notice/PIL", "requis": "Oui"}, {"code": "M1-14", "module": "Module 1", "nom": "Résumé des caractéristiques du produit (RCP/SmPC)", "desc": "RCP", "requis": "Oui"}, {"code": "M1-15", "module": "Module 1", "nom": "Autres documents administratifs", "desc": "Documents divers", "requis": "À confirmer"}, {"code": "M2-01", "module": "Module 2", "nom": "Résumé général du dossier", "desc": "Vue d'ensemble CTD", "requis": "Oui"}, {"code": "M2-02", "module": "Module 2", "nom": "Synthèse de la qualité", "desc": "QOS", "requis": "Oui"}, {"code": "M2-03", "module": "Module 2", "nom": "Synthèse non clinique", "desc": "Nonclinical overview", "requis": "À confirmer"}, {"code": "M2-04", "module": "Module 2", "nom": "Synthèse clinique", "desc": "Clinical overview", "requis": "À confirmer"}, {"code": "M3-01", "module": "Module 3", "nom": "Composition qualitative et quantitative", "desc": "Formule complète", "requis": "Oui"}, {"code": "M3-02", "module": "Module 3", "nom": "Description du procédé de fabrication", "desc": "Procédé et contrôles en cours", "requis": "Oui"}, {"code": "M3-03", "module": "Module 3", "nom": "Contrôles des matières premières", "desc": "Spécifications matières premières", "requis": "Oui"}, {"code": "M3-04", "module": "Module 3", "nom": "Spécifications des substances actives (datées et signées)", "desc": "Spécifications API", "requis": "Oui"}, {"code": "M3-05", "module": "Module 3", "nom": "Certificats d'analyse", "desc": "CoA substance active et produit fini", "requis": "Oui"}, {"code": "M3-06", "module": "Module 3", "nom": "Méthodes analytiques", "desc": "Descriptions des méthodes", "requis": "Oui"}, {"code": "M3-07", "module": "Module 3", "nom": "Validation des méthodes", "desc": "Rapports de validation", "requis": "Oui"}, {"code": "M3-08", "module": "Module 3", "nom": "Études de stabilité", "desc": "Données de stabilité", "requis": "Oui"}, {"code": "M3-09", "module": "Module 3", "nom": "Spécifications du produit fini (datées et signées)", "desc": "Spécifications PF", "requis": "Oui"}, {"code": "M3-10", "module": "Module 3", "nom": "Validation du procédé de fabrication", "desc": "Rapports de validation de procédé", "requis": "Oui"}, {"code": "M3-11", "module": "Module 3", "nom": "Études de compatibilité", "desc": "Compatibilité contenant/contenu", "requis": "À confirmer"}, {"code": "M3-12", "module": "Module 3", "nom": "Données sur les conditionnements", "desc": "Spécifications des matériaux d'emballage", "requis": "Oui"}, {"code": "M3-13", "module": "Module 3", "nom": "Documentation des fabricants", "desc": "Dossiers de site/DMF", "requis": "Oui"}, {"code": "M4-01", "module": "Module 4", "nom": "Pharmacologie", "desc": "Rapports non cliniques", "requis": "À confirmer"}, {"code": "M4-02", "module": "Module 4", "nom": "Pharmacocinétique", "desc": "Rapports non cliniques", "requis": "À confirmer"}, {"code": "M4-03", "module": "Module 4", "nom": "Toxicologie", "desc": "Rapports non cliniques", "requis": "À confirmer"}, {"code": "M4-04", "module": "Module 4", "nom": "Études de sécurité", "desc": "Rapports non cliniques", "requis": "À confirmer"}, {"code": "M5-01", "module": "Module 5", "nom": "Études cliniques", "desc": "Rapports d'études", "requis": "À confirmer"}, {"code": "M5-02", "module": "Module 5", "nom": "Efficacité", "desc": "Données d'efficacité", "requis": "À confirmer"}, {"code": "M5-03", "module": "Module 5", "nom": "Sécurité", "desc": "Données de sécurité", "requis": "À confirmer"}, {"code": "M5-04", "module": "Module 5", "nom": "Données de pharmacovigilance", "desc": "PSUR/données PV", "requis": "À confirmer"}, {"code": "M5-05", "module": "Module 5", "nom": "Plan de gestion des risques (si applicable)", "desc": "PGR/RMP", "requis": "À confirmer"}], "phase": {"Mandat reçu": "Préparation", "En préparation": "Préparation", "Vérification interne": "Préparation", "Prêt pour dépôt": "Préparation", "Déposé": "Déposé", "Recevabilité confirmée": "Déposé", "En évaluation": "Évaluation", "En attente de compléments": "Compléments", "Approuvé": "Approuvé", "Refusé": "Refusé", "Clôturé": "Clôturé", "Suspendu": "Autre", "Retiré par le demandeur": "Autre"}, "rates": {"BIF": 1, "USD": 2900, "EUR": 3150, "CHF": 3300}, "data": {"DEMANDEURS": [], "FABRICANTS": [], "PAYS": [], "PRODUITS": [], "REGISTRE_AMM": [], "CHECKLIST_DOCS": [], "ECHANGES_AUTORITE": [], "QUERIES": [], "PAIEMENTS": [], "DECISIONS_AMM": [], "VARIATIONS_RENOUV": [], "MANDATS": [], "LABORATOIRES": [], "LIENS_DEM_LABO": [], "LIENS_PROD_FAB": [], "ENGAGEMENTS": [], "WORKFLOW": [], "JOURNAL": []}}</script>
+<script src="xlsx.full.min.js"></script>
+<script>
+{
+const SCHEMA=JSON.parse(document.getElementById('schema').textContent);
+const SEED=JSON.parse(document.getElementById('seed').textContent);
+const STANDALONE=true;const HAS_SEED=Object.values(SEED.data).some(a=>a.length);
+const LSKEY='amm-dkt-registre-v1';
+
+/* ---------- Entités ---------- */
+const ENT={
+ REGISTRE_AMM:{l:'Registre AMM',s:'Dossier',p:'DOS-',n:4,name:r=>(C(r).H||'')+' – '+(C(r).D||''),cols:['A','H','D','N','AE','AF','W','AL','AX'],filt:'AE',g:'Dossiers'},
+ WORKFLOW:{l:'Workflow (8 étapes)',s:'Étape',p:'WFL-',n:4,name:r=>r.D,cols:['A','B','C','D','I','F','G','H'],filt:'I',g:'Dossiers'},
+ CHECKLIST_DOCS:{l:'Checklist documentaire',s:'Document',p:'DOC-',n:5,name:r=>C(r).F||r.D,cols:['A','B','D','F','H','I','P','O','Q'],filt:'Q',g:'Dossiers'},
+ ECHANGES_AUTORITE:{l:"Échanges avec l'autorité",s:'Échange',p:'INT-',n:4,name:r=>r.I,cols:['A','B','E','F','G','H','I','R'],filt:'R',g:'Dossiers'},
+ QUERIES:{l:'Questions (queries)',s:'Question',p:'QRY-',n:4,name:r=>r.G,cols:['A','B','E','F','G','Q','R'],filt:'R',g:'Dossiers'},
+ PAIEMENTS:{l:'Paiements',s:'Écriture',p:'PAY-',n:4,name:r=>(r.C||'')+' '+(r.F||''),cols:['A','B','C','F','H','I','J','L','P'],filt:'P',g:'Dossiers'},
+ DECISIONS_AMM:{l:'Décisions / AMM',s:'AMM',p:'AMM-',n:3,name:r=>r.D||C(r).T,cols:['A','B','T','D','E','H','V','W'],filt:'W',g:'Dossiers'},
+ VARIATIONS_RENOUV:{l:'Variations & renouv.',s:'Variation',p:'VAR-',n:3,name:r=>r.G,cols:['A','B','E','G','L','N','T'],filt:'N',g:'Dossiers'},
+ ENGAGEMENTS:{l:'Engagements',s:'Engagement',p:'ENG-',n:3,name:r=>r.E,cols:['A','B','D','E','G','K'],filt:'K',g:'Dossiers'},
+ DEMANDEURS:{l:'Demandeurs',s:'Demandeur',p:'APP-',n:3,name:r=>r.B,cols:['A','B','C','D','L','T','U','V','W'],filt:'L',g:'Référentiels'},
+ LABORATOIRES:{l:'Laboratoires',s:'Laboratoire',p:'LAB-',n:3,name:r=>r.B,cols:['A','B','C','E','J','L','M'],filt:'J',g:'Référentiels'},
+ FABRICANTS:{l:'Fabricants / sites',s:'Fabricant',p:'MAN-',n:3,name:r=>r.B,cols:['A','B','C','E','F','P','Q','T'],filt:'Q',g:'Référentiels'},
+ PRODUITS:{l:'Produits',s:'Produit',p:'PRD-',n:3,name:r=>r.B,cols:['A','B','C','E','F','U','W','AT','AV'],filt:'W',g:'Référentiels'},
+ MANDATS:{l:'Mandats & contrats',s:'Mandat',p:'MDT-',n:3,name:r=>C(r).P,cols:['A','P','Q','E','G','L','R','S'],filt:'R',g:'Référentiels'},
+ PAYS:{l:'Pays',s:'Pays',p:'CTY-',n:3,name:r=>r.B,cols:['A','B','C','D','E','F','I'],filt:'D',g:'Référentiels'},
+ LIENS_DEM_LABO:{l:'Liens demandeur ↔ labo',s:'Lien',p:'LDL-',n:3,name:r=>(C(r).G||'')+' ↔ '+(C(r).H||''),cols:['A','G','H','D','E','F'],filt:'F',g:'Référentiels'},
+ LIENS_PROD_FAB:{l:'Liens produit ↔ fabricant',s:'Lien',p:'LPF-',n:3,name:r=>(C(r).H||'')+' ↔ '+(C(r).I||''),cols:['A','H','I','J','D','E','F'],filt:'D',g:'Référentiels'},
+ JOURNAL:{l:'Journal',s:'Entrée',p:'LOG-',n:4,name:r=>r.F,cols:['A','B','C','D','E','F','G'],filt:'F',g:'Administration'}
+};
+const PCT={REGISTRE_AMM:['R'],PRODUITS:['AT']};
+const MONEY={REGISTRE_AMM:['Y','AA','AB'],PAIEMENTS:['H','I','Q','V','W']};
+const CHILD_ORDER=['WORKFLOW','CHECKLIST_DOCS','ECHANGES_AUTORITE','QUERIES','PAIEMENTS','DECISIONS_AMM','VARIATIONS_RENOUV','ENGAGEMENTS'];
+
+/* ---------- État ---------- */
+let S={params:{},lists:{},catalogue:[],phase:{},rates:{},data:{}};
+let CALC={},IDX={},ALERTS=[],TD=0;
+let db=null,mode='local',dbReady=false,dbEmpty=false,dbCfgLoaded=false;
+const view={name:'dashboard',ent:null,id:null,q:'',f:'',sort:null,rpt:1,rptDem:'',dash:{dem:'',stat:'',an:'',cat:''},plist:'StatutsDossier'};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+function C(r){return (r&&r.__c)||{}}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2600)}
+
+/* ---------- Dates ---------- */
+const isISO=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}/.test(s);
+function dn(s){if(!isISO(s))return null;const[y,m,d]=s.slice(0,10).split('-').map(Number);return Math.floor(Date.UTC(y,m-1,d)/864e5)}
+function fromDn(n){const d=new Date(n*864e5);return d.toISOString().slice(0,10)}
+function fmtD(s){if(!isISO(s))return s??'';const[y,m,d]=s.slice(0,10).split('-');return `${d}/${m}/${y}`}
+function localToday(){const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)}
+function nowStamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
+const num=v=>{const x=parseFloat(v);return isNaN(x)?0:x};
+const fmtN=(v,dec=0)=>v===''||v==null?'':Number(v).toLocaleString('fr-FR',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+
+/* ---------- Calculs (reprennent les formules du classeur) ---------- */
+function computeAll(){
+ const P=S.params;TD=dn(P.dateOverride)??localToday();
+ const T1=num(P.T1);
+ IDX={};for(const e in ENT){IDX[e]={};for(const r of (S.data[e]||[])){r.__c={};IDX[e][r.A]=r}}
+ const D=e=>S.data[e]||[];
+ const get=(e,id)=>IDX[e][id];
+ const nameOf=(e,id,k='B')=>{if(!id)return '';const r=get(e,id);return r?(r[k]||''):'⚠ introuvable'};
+ const certStat=x=>{const v=dn(x);return v==null?null:v<TD?'Expiré':v-TD<=T1?'Expire bientôt':'Valide'};
+ const cat=Object.fromEntries(S.catalogue.map(c=>[c.code,c]));
+ // Fabricants
+ for(const r of D('FABRICANTS')){const c=r.__c;c.Q=certStat(r.P)||'Non renseigné';const l=D('LIENS_PROD_FAB').filter(x=>x.C===r.A);c.T=l.length;c.U=l.map(x=>nameOf('PRODUITS',x.B)).join(', ')}
+ // Liens
+ for(const r of D('LIENS_PROD_FAB')){const c=r.__c,f=get('FABRICANTS',r.C);c.H=nameOf('PRODUITS',r.B);c.I=nameOf('FABRICANTS',r.C);c.J=f?f.E||'':'⚠ introuvable';c.K=f?f.C||'':'⚠ introuvable'}
+ for(const r of D('LIENS_DEM_LABO')){r.__c.G=nameOf('DEMANDEURS',r.B);r.__c.H=nameOf('LABORATOIRES',r.C)}
+ // Produits (partie 1)
+ for(const r of D('PRODUITS')){const c=r.__c;c.U=nameOf('DEMANDEURS',r.S);c.V=nameOf('FABRICANTS',r.T);c.AL=r.AB?nameOf('LABORATOIRES',r.AB):'';c.AN=D('LIENS_PROD_FAB').filter(x=>x.B===r.A).length;const f=get('FABRICANTS',r.T);c.AO=r.T?(f?f.__c.Q:'⚠ introuvable'):'';
+  const req=['B','C','D','E','F','G','H','I','J','K','L','N','O','Q','R','S','T','AA','AB'];c.AS=req.filter(k=>!r[k]).length;c.AT=(19-c.AS+(num(r.AM)>0)+(c.AN>0))/21;
+  c.AU=D('PRODUITS').filter(x=>(x.B||'')===(r.B||'')&&(x.E||'')===(r.E||'')&&(x.F||'')===(r.F||'')).length>1?'Oui':'Non'}
+ // Registre (partie 1)
+ for(const r of D('REGISTRE_AMM')){const c=r.__c,p=get('PRODUITS',r.G);c.B=`${P.prefix}/${r.O?r.O.slice(0,4):'----'}/${String(r.A).slice(-4)}`;c.D=nameOf('DEMANDEURS',r.C);c.F=nameOf('LABORATOIRES',r.E);
+  c.H=nameOf('PRODUITS',r.G);c.I=nameOf('PRODUITS',r.G,'C');c.J=p?nameOf('FABRICANTS',p.T)||'⚠ introuvable':'⚠ introuvable';c.K=p?p.R||'':'⚠ introuvable';c.L=p?p.J||'':'⚠ introuvable';
+  c.Z=P.devRef;c.AF=S.phase[r.AE]||'Autre';c.AG=['Préparation','Déposé','Évaluation','Compléments'].includes(c.AF)?'Oui':'Non';c.AU=r.O?+r.O.slice(0,4):+fromDn(TD).slice(0,4)}
+ const dosRef=(id,k)=>{const d=get('REGISTRE_AMM',id);return d?(d.__c[k]??d[k]??''):'⚠ introuvable'};
+ // Checklist
+ for(const r of D('CHECKLIST_DOCS')){const c=r.__c,k=cat[r.D];c.C=dosRef(r.B,'D');c.E=k?k.module:'⚠ code';c.F=k?k.nom:'⚠ code';c.G=k?k.desc||'':'';c.O=certStat(r.N)||'Sans échéance';c.Q=r.P==='Conforme'&&c.O==='Expiré'?'Expiré':(r.P||'');const d=get('REGISTRE_AMM',r.B);c.AB=d?d.G||'':''}
+ // Échanges
+ for(const r of D('ECHANGES_AUTORITE')){const c=r.__c,d=get('REGISTRE_AMM',r.B);c.C=dosRef(r.B,'D');c.D=d?(d.V||d.__c.B):'⚠ introuvable';const h=dn(r.H),q=dn(r.Q);c.V=h==null?'':q!=null?q-h:r.R==='Clos'?'':TD-h}
+ // Queries
+ for(const r of D('QUERIES')){const c=r.__c;c.C=dosRef(r.B,'D');c.Q=r.K||(r.H?fromDn(dn(r.H)+num(P.dQuery)):'');const closed=['Clôturée',"Réponse transmise à l'autorité"].includes(r.P);c.R=closed?r.P:(c.Q&&dn(c.Q)<TD?'En retard':(r.P||''));c.S=closed?'Non':'Oui';c.T=r.H?(dn(r.O)??TD)-dn(r.H):'';const d=get('REGISTRE_AMM',r.B);c.Y=d?d.G||'':''}
+ // Paiements
+ const rate=dv=>{const a=num(S.rates[dv||P.devRef]),b=num(S.rates[P.devRef]);return b?a/b:0};
+ const keys={};
+ for(const r of D('PAIEMENTS')){const c=r.__c;c.D=dosRef(r.B,'D');c.E=dosRef(r.B,'H');c.U=rate(r.J);c.V=num(r.H)*c.U;c.W=num(r.I)*c.U;c.X=r.B+'|'+(r.G||r.A);(keys[c.X]=keys[c.X]||[]).push(r)}
+ for(const r of D('PAIEMENTS')){const c=r.__c,g=keys[c.X];c.Y=g.reduce((s,x)=>s+num(x.H),0);c.Z=g.filter(x=>x.C!=='Remboursement').reduce((s,x)=>s+num(x.I),0);c.AA=Math.max(0,...g.map(x=>dn(x.L)||0));
+  c.P=(c.Y===0&&c.Z===0)?'Aucun frais enregistré':c.Y-c.Z<=0?'Payé':c.Z>0?'Partiellement payé':(c.AA>0&&c.AA<TD)?'En retard':'En attente';c.Q=c.Y-c.Z;c.first=g[0]===r}
+ // Décisions
+ for(const r of D('DECISIONS_AMM')){const c=r.__c,g=dn(r.G),h=dn(r.H);c.I=g!=null&&h!=null?Math.round((h-g)/365.25*10)/10:'';c.R=h!=null?fromDn(h-num(P.dRenouv)):'';c.T=nameOf('PRODUITS',r.C);c.U=dosRef(r.B,'D');c.V=h!=null?h-TD:'';c.W=r.O==='Accordée'&&h!=null&&h<TD?'Expirée':(r.O||'')}
+ // Variations
+ for(const r of D('VARIATIONS_RENOUV')){const c=r.__c,a=get('DECISIONS_AMM',r.B);c.D=a?a.C||'':'⚠ introuvable';const p=get('PRODUITS',c.D);c.E=p?p.B:'⚠ introuvable';c.F=p?nameOf('DEMANDEURS',p.S):'⚠ introuvable';c.T=r.L?(dn(r.O)??TD)-dn(r.L):''}
+ // Mandats
+ for(const r of D('MANDATS')){const c=r.__c,g=dn(r.G);c.O=g!=null?fromDn(g-T1):'';c.P=nameOf('DEMANDEURS',r.B);c.Q=nameOf('LABORATOIRES',r.C);c.R=['Résilié','Suspendu'].includes(r.L)?r.L:g==null?'Sans échéance':g<TD?'Expiré':g-TD<=T1?'Expire bientôt':'Valide';c.S=g!=null?g-TD:''}
+ // Engagements & workflow
+ for(const r of D('ENGAGEMENTS')){const c=r.__c;c.C=dosRef(r.B,'D');c.K=r.H==='Clos'?'Clos':(r.G&&dn(r.G)<TD?'En retard':(r.H||''))}
+ for(const r of D('WORKFLOW')){r.__c.C=dosRef(r.B,'D');r.__c.E=r.D?parseInt(r.D)||'':''}
+ // Registre (partie 2)
+ const by=(e,k,id)=>D(e).filter(x=>x[k]===id);
+ for(const r of D('REGISTRE_AMM')){const c=r.__c,id=r.A;
+  const docs=by('CHECKLIST_DOCS','B',id).filter(x=>x.H==='Oui'&&x.__c.Q!=='Non applicable');c.R=docs.length?docs.filter(x=>x.__c.Q==='Conforme').length/docs.length:'';c.S=c.R===''?'Checklist non créée':c.R>=1?'Complet':'Incomplet';
+  const pays=by('PAIEMENTS','B',id);const tx=pays.filter(x=>x.N);c.X=tx.length?tx[tx.length-1].N:'';c.Y=pays.reduce((s,x)=>s+x.__c.V,0);c.AA=pays.filter(x=>x.C!=='Remboursement').reduce((s,x)=>s+x.__c.W,0);c.AB=c.Y-c.AA;
+  c.AC=c.Y===0?'Aucun frais enregistré':c.AB<=0?'Payé':c.AA>0?'Partiellement payé':'Non payé';const pm=Math.max(0,...pays.map(x=>dn(x.M)||0));c.AD=pm?fromDn(pm):'';
+  const dates=[r.O,r.P,r.Q,r.T,r.U,r.W];for(const x of by('ECHANGES_AUTORITE','B',id))dates.push(x.G,x.H,x.Q);for(const x of by('QUERIES','B',id))dates.push(x.H,x.M,x.O);for(const x of pays)dates.push(x.M);for(const x of by('WORKFLOW','B',id))dates.push(x.F,x.G);
+  const la=Math.max(0,...dates.map(x=>dn(x)||0));c.AJ=la?fromDn(la):'';
+  const dec=D('DECISIONS_AMM').find(x=>x.B===id),vr=D('VARIATIONS_RENOUV').find(x=>x.C===id);c.AQ=dec?dec.__c.W:vr?vr.N||'':'';c.AR=dec?dec.E||'':vr?vr.O||'':'';c.AS=dec?dec.D||'':'';c.AT=dec?dec.H||'':'';
+  const end=dn(c.AR)??TD;c.AM=r.O?end-dn(r.O):'';c.AN=r.W?end-dn(r.W):'';
+  c.AO=c.AG!=='Oui'?'Non':(r.AL&&dn(r.AL)<TD)?'Oui':by('QUERIES','B',id).some(q=>q.__c.R==='En retard')?'Oui':'Non';
+  const wf=by('WORKFLOW','B',id);c.AP=wf.length?Math.max(0,...wf.filter(x=>x.I==='Terminé').map(x=>x.__c.E||0))+' / 8':'';
+  c.dInc=(c.AG==='Oui'&&c.AF==='Préparation'&&c.S!=='Complet'&&r.P)?num(P.dComplet)-(TD-dn(r.P)):null;
+  c.dTr=(c.AG==='Oui'&&r.T&&!r.U)?num(P.dTransm)-(TD-dn(r.T)):null;
+  c.dIn=(c.AG==='Oui'&&c.AJ)?num(P.dInact)-(TD-dn(c.AJ)):null;
+  const ds=[c.dInc,c.dTr,c.dIn].filter(x=>x!=null);c.AX=c.AG!=='Oui'?'—':c.AO==='Oui'?'Rouge':!ds.length?'Vert':level(Math.min(...ds));
+  const o=dn(r.O),pp=dn(r.P),t=dn(r.T),u=dn(r.U),w=dn(r.W);
+  c.AW=c.D.startsWith('⚠')||!r.C?'⚠ Demandeur introuvable':c.H.startsWith('⚠')||!r.G?'⚠ Produit introuvable':c.J.startsWith('⚠')?'⚠ Fabricant non identifié':((pp&&o&&pp<o)||(t&&pp&&t<pp)||(u&&t&&u<t)||(w&&u&&w<u))?'⚠ Dates incohérentes':(r.W&&!r.V)?'⚠ Dépôt sans référence officielle':'OK'}
+ // Produits (partie 2)
+ for(const r of D('PRODUITS')){const c=r.__c;const decs=D('DECISIONS_AMM').filter(x=>x.C===r.A);const n=D('REGISTRE_AMM').filter(x=>x.G===r.A).length;c.Y=n;c.W=decs.length?decs[0].__c.W:n?"En cours d'enregistrement":'Non soumis';c.AP=decs.length?decs[0].D||'':'';const mx=Math.max(0,...decs.map(x=>dn(x.H)||0));c.AQ=mx?fromDn(mx):'';c.AR=mx?mx-TD:'';
+  const an=[];if(c.AS>0)an.push(c.AS+' champ(s) obligatoire(s) manquant(s)');if(c.U.startsWith('⚠'))an.push('demandeur introuvable');if(c.V.startsWith('⚠'))an.push('fabricant introuvable');if(c.AL.startsWith('⚠'))an.push('laboratoire titulaire introuvable');if(c.AU==='Oui')an.push('doublon possible');if(['Expiré','Non renseigné'].includes(c.AO))an.push('GMP '+c.AO.toLowerCase());c.AV=an.length?'⚠ '+an.join('; '):'OK'}
+ // Demandeurs, labos, pays
+ for(const r of D('DEMANDEURS')){const c=r.__c;c.S=by('LIENS_DEM_LABO','B',r.A).length;c.T=by('PRODUITS','S',r.A).length;const ds=by('REGISTRE_AMM','C',r.A);c.U=ds.length;c.V=ds.filter(x=>x.__c.AG==='Oui').length;c.W=by('MANDATS','B',r.A).some(m=>['Valide','Expire bientôt'].includes(m.__c.R))?'Oui':'⚠ Non'}
+ for(const r of D('LABORATOIRES')){r.__c.L=by('LIENS_DEM_LABO','C',r.A).length;r.__c.M=by('REGISTRE_AMM','E',r.A).length}
+ for(const r of D('PAYS')){const c=r.__c;c.E=by('PRODUITS','Q',r.B).length;c.F=by('FABRICANTS','C',r.B).length;c.G=by('DEMANDEURS','D',r.B).length;c.H=by('PRODUITS','R',r.B).length;c.I=D('REGISTRE_AMM').filter(x=>x.__c.K===r.B).length}
+ buildAlerts();
+}
+function level(d){const P=S.params;return d<0?'Rouge':d<=num(P.orange)?'Orange':d<=num(P.jaune)?'Jaune':'Vert'}
+
+/* ---------- Alertes (12 types, comme la feuille ALERTES) ---------- */
+const ATYPES=['Dossiers incomplets','Documents manquants','Documents expirés ou proches de l’expiration','Mandats arrivant à échéance','Retards de transmission à l’autorité','Questions réglementaires non résolues','Paiements en attente','Dossiers sans mise à jour','AMM proches de l’expiration (ou expirées)','Renouvellements à préparer','Variations en attente de décision','Engagements en retard / à échéance'];
+function buildAlerts(){
+ const P=S.params,T1=num(P.T1),A=[],D=e=>S.data[e]||[];
+ const add=(t,e,r,d,txt,due)=>A.push({t,e,id:r.A,d,lv:level(d),txt,due});
+ for(const r of D('REGISTRE_AMM')){const c=r.__c;
+  if(c.dInc!=null)add(1,'REGISTRE_AMM',r,c.dInc,`${c.H} – complétude ${c.R===''?'checklist non créée':Math.round(c.R*100)+' %'}`,fromDn(dn(r.P)+num(P.dComplet)));
+  if(c.dTr!=null)add(5,'REGISTRE_AMM',r,c.dTr,`${c.H} – validé le ${fmtD(r.T)}, non transmis`,fromDn(dn(r.T)+num(P.dTransm)));
+  if(c.dIn!=null&&c.dIn<=T1)add(8,'REGISTRE_AMM',r,c.dIn,`${c.H} – dernière activité ${fmtD(c.AJ)}`,fromDn(dn(c.AJ)+num(P.dInact)))}
+ for(const r of D('CHECKLIST_DOCS')){const c=r.__c,dos=IDX.REGISTRE_AMM[r.B];
+  if(r.H==='Oui'&&r.I!=='Oui'&&r.P!=='Non applicable'&&dos&&dos.__c.dInc!=null)add(2,'CHECKLIST_DOCS',r,dos.__c.dInc,`${c.F} (${r.B})`,'');
+  if(r.N&&r.H!=='Non'&&r.P!=='Non applicable'&&dos&&dos.__c.AG==='Oui'&&dn(r.N)-TD<=T1)add(3,'CHECKLIST_DOCS',r,dn(r.N)-TD,`${c.F} (${r.B})`,r.N)}
+ for(const r of D('MANDATS'))if(r.G&&['Actif','En renouvellement'].includes(r.L)&&dn(r.G)-TD<=T1)add(4,'MANDATS',r,dn(r.G)-TD,`${r.__c.P} / ${r.__c.Q}`,r.G);
+ for(const r of D('QUERIES'))if(r.__c.S==='Oui'&&r.__c.Q)add(6,'QUERIES',r,dn(r.__c.Q)-TD,`${r.B} – ${String(r.G||'').slice(0,110)}`,r.__c.Q);
+ for(const r of D('PAIEMENTS')){const c=r.__c;if(c.first&&['En attente','En retard','Partiellement payé'].includes(c.P)&&c.AA>0&&c.AA-TD<=T1)add(7,'PAIEMENTS',r,c.AA-TD,`${r.B} – ${r.F||''} : solde ${fmtN(c.Q)} ${r.J||''}`,fromDn(c.AA))}
+ for(const r of D('DECISIONS_AMM')){const c=r.__c,h=dn(r.H);
+  if(['Accordée','Expirée'].includes(c.W)&&h!=null&&h-TD<=T1)add(9,'DECISIONS_AMM',r,h-TD,`${c.T} – AMM ${r.D||''}`,r.H);
+  if(c.W==='Accordée'&&c.R&&dn(c.R)-TD<=T1)add(10,'DECISIONS_AMM',r,dn(c.R)-TD,`${c.T} – préparer le renouvellement`,c.R)}
+ for(const r of D('VARIATIONS_RENOUV'))if(['Déposée','En évaluation','Complément demandé'].includes(r.N)&&r.L)add(11,'VARIATIONS_RENOUV',r,num(P.dVar)-(TD-dn(r.L)),`${r.__c.E} – ${r.G||''}`,fromDn(dn(r.L)+num(P.dVar)));
+ for(const r of D('ENGAGEMENTS'))if(r.H!=='Clos'&&r.G&&dn(r.G)-TD<=T1)add(12,'ENGAGEMENTS',r,dn(r.G)-TD,`${r.B} – ${r.D||''} : ${String(r.E||'').slice(0,100)}`,r.G);
+ A.sort((a,b)=>a.d-b.d);ALERTS=A;
+}
+
+/* ---------- Contrôles qualité ---------- */
+function controls(){
+ const D=e=>S.data[e]||[],out=[];const T=(l,items)=>out.push({l,items});const it=(e,r,x)=>({e,id:r.A,x:x||ENT[e].name(r)||''});
+ T('Dossiers sans demandeur associé (ou demandeur introuvable)',D('REGISTRE_AMM').filter(r=>!r.C||r.__c.D.startsWith('⚠')).map(r=>it('REGISTRE_AMM',r)));
+ T('Dossiers sans produit identifié',D('REGISTRE_AMM').filter(r=>!r.G||r.__c.H.startsWith('⚠')).map(r=>it('REGISTRE_AMM',r)));
+ T('Produits sans fabricant identifié',D('PRODUITS').filter(r=>!r.T||r.__c.V.startsWith('⚠')).map(r=>it('PRODUITS',r)));
+ T('Dossiers dont le fabricant n’est pas identifié',D('REGISTRE_AMM').filter(r=>r.__c.J.startsWith('⚠')||!r.__c.J).map(r=>it('REGISTRE_AMM',r)));
+ const dup=[];for(const e in ENT){const seen={};for(const r of D(e)){if(seen[r.A])dup.push(it(e,r,'Identifiant en double'));seen[r.A]=1}}T('Références en double',dup);
+ T('Mandats expirés',D('MANDATS').filter(r=>r.__c.R==='Expiré').map(r=>it('MANDATS',r)));
+ T('Demandeurs sans mandat valide',D('DEMANDEURS').filter(r=>r.__c.W!=='Oui').map(r=>it('DEMANDEURS',r)));
+ T('Documents requis manquants (dossiers en préparation)',D('CHECKLIST_DOCS').filter(r=>r.H==='Oui'&&r.I!=='Oui'&&r.P!=='Non applicable'&&IDX.REGISTRE_AMM[r.B]?.__c.AF==='Préparation').map(r=>it('CHECKLIST_DOCS',r)));
+ T('Documents expirés',D('CHECKLIST_DOCS').filter(r=>r.__c.O==='Expiré').map(r=>it('CHECKLIST_DOCS',r)));
+ T('Documents marqués « Conforme » mais non reçus',D('CHECKLIST_DOCS').filter(r=>r.P==='Conforme'&&r.I!=='Oui').map(r=>it('CHECKLIST_DOCS',r)));
+ T('Dates incohérentes dans le registre (ordre chronologique)',D('REGISTRE_AMM').filter(r=>r.__c.AW==='⚠ Dates incohérentes').map(r=>it('REGISTRE_AMM',r)));
+ T('Dates incohérentes dans les AMM (expiration avant début)',D('DECISIONS_AMM').filter(r=>r.G&&r.H&&dn(r.H)<dn(r.G)).map(r=>it('DECISIONS_AMM',r)));
+ T('Dossiers dont le paiement est incomplet',D('REGISTRE_AMM').filter(r=>['Partiellement payé','Non payé'].includes(r.__c.AC)).map(r=>it('REGISTRE_AMM',r,r.__c.H+' – solde '+fmtN(r.__c.AB)+' '+S.params.devRef)));
+ T('Dossiers déposés sans référence officielle de dépôt',D('REGISTRE_AMM').filter(r=>r.W&&!r.V).map(r=>it('REGISTRE_AMM',r)));
+ T('AMM accordées sans date d’expiration',D('DECISIONS_AMM').filter(r=>r.O==='Accordée'&&!r.H).map(r=>it('DECISIONS_AMM',r)));
+ T('AMM accordées sans numéro officiel saisi',D('DECISIONS_AMM').filter(r=>r.O==='Accordée'&&!r.D).map(r=>it('DECISIONS_AMM',r)));
+ T('AMM accordées sans lien vers le certificat',D('DECISIONS_AMM').filter(r=>r.O==='Accordée'&&!r.P).map(r=>it('DECISIONS_AMM',r)));
+ T('Dossiers clôturés sans décision documentée',D('REGISTRE_AMM').filter(r=>['Approuvé','Refusé','Clôturé'].includes(r.AE)&&!r.__c.AQ).map(r=>it('REGISTRE_AMM',r)));
+ T('Dossiers sans statut réglementaire',D('REGISTRE_AMM').filter(r=>!r.AE).map(r=>it('REGISTRE_AMM',r)));
+ const orph=[];for(const e of CHILD_ORDER)for(const r of D(e)){const k=e==='VARIATIONS_RENOUV'?'C':'B';if(r[k]&&!IDX.REGISTRE_AMM[r[k]])orph.push(it(e,r,`Dossier ${r[k]} inexistant`))}T('Lignes rattachées à un Dossier ID inexistant',orph);
+ const codes=new Set(S.catalogue.map(c=>c.code));T('Codes de documents inconnus du catalogue',D('CHECKLIST_DOCS').filter(r=>r.D&&!codes.has(r.D)).map(r=>it('CHECKLIST_DOCS',r,r.D)));
+ T('Produits avec données obligatoires incomplètes',D('PRODUITS').filter(r=>r.__c.AS>0).map(r=>it('PRODUITS',r,r.B+' – '+r.__c.AS+' champ(s) manquant(s)')));
+ T('Produits en doublon possible (nom + dosage + forme)',D('PRODUITS').filter(r=>r.__c.AU==='Oui').map(r=>it('PRODUITS',r)));
+ T('Produits sans fabricant / site lié',D('PRODUITS').filter(r=>!r.__c.AN).map(r=>it('PRODUITS',r)));
+ T('Produits dont le certificat GMP du fabricant est expiré ou non renseigné',D('PRODUITS').filter(r=>['Expiré','Non renseigné'].includes(r.__c.AO)).map(r=>it('PRODUITS',r,r.B+' – GMP '+r.__c.AO)));
+ T('Produits dont les données n’ont pas été revues depuis 12 mois (ou jamais)',D('PRODUITS').filter(r=>!r.AI||TD-dn(r.AI)>365).map(r=>it('PRODUITS',r)));
+ return out;
+}
+
+/* ---------- Champs / affichage ---------- */
+const FIELDS=e=>SCHEMA[e].fields;
+const FMAP={};for(const e in SCHEMA){FMAP[e]={};for(const f of SCHEMA[e].fields)FMAP[e][f.k]=f}
+const label=(e,k)=>k==='A'?(SCHEMA[e].headers.A||'ID'):(SCHEMA[e].headers[k]||k);
+function rawVal(e,r,k){return k in (FMAP[e]||{})||k==='A'?r[k]:r.__c?.[k]}
+function badgeCls(v){const s=String(v||'');if(!s||s==='—')return '';
+ if(/Rouge|Expir(é|ée)$|En retard|Refus|⚠|Non payé|Bloqué|Non conforme|Suspendu|Résilié|Incomplet/.test(s))return 'r';
+ if(/Orange|Expire bientôt|Partiellement|Compléments|attente de compl|Complément demandé|À actualiser/.test(s))return 'o';
+ if(/Jaune|En attente|En cours|évaluation|Évaluation|Déposé|Ouvert|Nouvelle|Transmise|Préparation|préparation|Vérification|À faire|Non soumis|enregistrement|Checklist non/.test(s))return 'y';
+ if(/Vert|Valide|^Payé|Approuv|Accordée|Conforme|^Clos|Clôtur|Terminé|Complet|^OK$|^Oui$|Actif|Réponse transmise/.test(s))return 'g';return ''}
+const BADGE_KEYS=new Set(['AE','AF','AX','AW','AC','S','P','Q','R','W','I','K','L','O','N','J','AV','AO','H','F','D']);
+function disp(e,r,k,html=true){
+ let v=rawVal(e,r,k);if(v===undefined||v===null)v='';
+ const f=FMAP[e][k];
+ if(PCT[e]?.includes(k)&&v!=='')v=Math.round(v*100)+' %';
+ else if(MONEY[e]?.includes(k)&&v!=='')v=fmtN(v,0);
+ else if(isISO(v))v=fmtD(v);
+ if(!html)return String(v);
+ if(k==='A')return `<span class="id">${esc(v)}</span>`;
+ if(f&&f.t==='url'&&v)return /^https?:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener">Ouvrir ▸</a>`:esc(v);
+ if(f&&f.t==='ref'&&v){const t=IDX[f.ref]?.[v];return `<span class="id">${esc(v)}</span>${t?' <span class="mute">'+esc(String(ENT[f.ref].name(t)||'').slice(0,50))+'</span>':' <span class="bd r">introuvable</span>'}`}
+ const isList=f&&(f.t==='list');const isCalc=!f;
+ if((isList||isCalc)&&typeof v==='string'&&badgeCls(v)&&(isCalc||/^Statut|Réponse reçue|Document reçu|Niveau/.test(label(e,k))))return `<span class="bd ${badgeCls(v)}">${esc(v)}</span>`;
+ return esc(v);
+}
+
+/* ---------- Stockage ---------- */
+function stripCalc(r){const o={};for(const k in r)if(k!=='__c')o[k]=r[k];return o}
+function cfgObj(){return{params:S.params,lists:S.lists,catalogue:S.catalogue,phase:S.phase,rates:S.rates}}
+function saveLocal(){if(mode!=='local')return;try{localStorage.setItem(LSKEY,JSON.stringify({...cfgObj(),data:Object.fromEntries(Object.entries(S.data).map(([e,a])=>[e,a.map(stripCalc)]))}))}catch(e){}}
+const docId=(e,id)=>`rec/${e}__${String(id).replace(/[^\w-]/g,'_')}`;
+async function putRec(e,r){const clean=stripCalc(r);if(mode==='db'){await db.doc(docId(e,r.A)).set({ent:e,d:JSON.stringify(clean)})}else{const a=S.data[e]=S.data[e]||[];const i=a.findIndex(x=>x.A===r.A);if(i>=0)a[i]=clean;else a.push(clean);saveLocal();queueOp({action:'upsert',ent:e,keys:keysOf(e),labels:labelsOf(e),rec:clean});refresh()}}
+async function delRec(e,id){if(mode==='db'){await db.doc(docId(e,id)).delete()}else{S.data[e]=(S.data[e]||[]).filter(x=>x.A!==id);saveLocal();queueOp({action:'delete',ent:e,id});refresh()}}
+async function saveCfg(){if(mode==='db'){await db.doc('cfg/main').set({d:JSON.stringify(cfgObj())})}else{saveLocal();queueOp({action:'cfg',cfg:{...cfgObj(),params:{...S.params,utilisateur:''}}});refresh()}}
+async function bulkReplace(data,cfg,prog){
+ if(mode==='db'){const cur=[];for(const e in S.data)for(const r of S.data[e])cur.push([e,r.A]);let n=0;const tot=cur.length+Object.values(data).reduce((s,a)=>s+a.length,0);
+  for(const[e,id]of cur){await db.doc(docId(e,id)).delete();prog&&prog(++n,tot)}
+  if(cfg){Object.assign(S,cfg);await db.doc('cfg/main').set({d:JSON.stringify(cfgObj())})}
+  for(const e in data)for(const r of data[e]){await db.doc(docId(e,r.A)).set({ent:e,d:JSON.stringify(stripCalc(r))});prog&&prog(++n,tot)}}
+ else{if(cfg)Object.assign(S,cfg);S.data=clone(data);saveLocal();refresh()}}
+function nextId(e){const m=ENT[e];let mx=0;for(const r of S.data[e]||[]){const n=parseInt(String(r.A).replace(m.p,''));if(n>mx)mx=n}return m.p+String(mx+1).padStart(m.n,'0')}
+async function logJ(ent,id,act,det){if(ent==='JOURNAL')return;const r={A:nextId('JOURNAL'),B:nowStamp(),C:S.params.utilisateur||'—',D:ent,E:id,F:act,G:det||''};(S.data.JOURNAL=S.data.JOURNAL||[]).push(r);await putRec('JOURNAL',r)}
+
+function initLocal(){mode='local';let st=null;try{st=JSON.parse(localStorage.getItem(LSKEY)||'null')}catch(e){}
+ S=st&&st.data?st:clone(SEED);for(const e in ENT)S.data[e]=S.data[e]||[];for(const k in SEED.params)if(!(k in S.params))S.params[k]=SEED.params[k];refresh()}
+async function initDb(){
+ let d=null;try{d=await window.claude?.use?.('db')}catch(e){}
+ if(!d)return;db=d;mode='db';
+ const recs={};let cfgDone=false,recDone=false;
+ const apply=()=>{if(!cfgDone||!recDone)return;dbReady=true;refresh()};
+ db.doc('cfg/main').onSnapshot(s=>{if(s.exists){try{Object.assign(S,JSON.parse(s.data().d));dbCfgLoaded=true}catch(e){}}else if(!s.metadata?.fromCache){dbCfgLoaded=false}if(!s.metadata?.fromCache||s.exists){cfgDone=true;apply()}},err=>{cfgDone=true;apply()});
+ db.collection('rec').onSnapshot(snap=>{const data={};for(const e in ENT)data[e]=[];for(const doc of snap.docs){const x=doc.data();try{const r=JSON.parse(x.d);(data[x.ent]=data[x.ent]||[]).push(r)}catch(e){}}
+  for(const e in data)data[e].sort((a,b)=>String(a.A).localeCompare(String(b.A),'fr',{numeric:true}));
+  S.data=data;dbEmpty=snap.docs.length===0&&!snap.metadata?.fromCache;if(!snap.metadata?.fromCache||snap.docs.length){recDone=true;apply()}},err=>{toast('Erreur de base partagée : '+(err?.message||err))});
+ // Les données locales ne sont plus utilisées en mode partagé
+ S={...clone(SEED),data:Object.fromEntries(Object.keys(ENT).map(e=>[e,[]]))};
+ $('#main').innerHTML='<p class="mute">Connexion à la base partagée…</p>';
+}
+
+/* ---------- Navigation ---------- */
+const NAV=[['Pilotage',[['dashboard','Tableau de bord'],['alertes','Alertes & échéances'],['controles','Contrôles qualité'],['rapports','Rapports'],['portefeuille','Portefeuille par demandeur']]],
+ ['Dossiers',['REGISTRE_AMM',...CHILD_ORDER].map(e=>['e:'+e,ENT[e].l])],
+ ['Référentiels',['DEMANDEURS','LABORATOIRES','FABRICANTS','PRODUITS','MANDATS','PAYS','LIENS_DEM_LABO','LIENS_PROD_FAB'].map(e=>['e:'+e,ENT[e].l])],
+ ['Administration',[['parametres','Paramètres & listes'],['e:JOURNAL','Journal'],['donnees','Import / export'],['aide','Aide']]]];
+function renderNav(){const cur=view.name==='entity'||view.name==='detail'?'e:'+view.ent:view.name;const nA=ALERTS.length,nR=ALERTS.filter(a=>a.lv==='Rouge').length;
+ $('#navlinks').innerHTML=NAV.map(([g,items])=>`<h4>${g}</h4>`+items.map(([k,l])=>{let b='';if(k==='alertes'&&nA)b=`<i class="${nR?'r':''}">${nA}</i>`;else if(k.startsWith('e:')&&k!=='e:JOURNAL')b=`<i>${(S.data[k.slice(2)]||[]).length}</i>`;return `<a href="#${k.replace('e:','').replace(/_/g,'-')}" data-k="${k}" class="${cur===k?'on':''}">${esc(l)}${b}</a>`}).join('')).join('');
+ $('#brandSub').textContent=S.params.repLocal||'Gestion réglementaire'}
+function go(k,id){view.q='';view.f='';view.sort=null;if(k.startsWith('e:')){view.name='entity';view.ent=k.slice(2)}else view.name=k;if(id){view.name='detail';view.id=id}
+ const h=view.name==='detail'?view.ent+'-'+view.id:view.name==='entity'?view.ent:view.name;try{history.replaceState(null,'','#'+h.replace(/_/g,'-').replace(/[^A-Za-z0-9-]/g,''))}catch(e){}snapHot()
+ $('#side').classList.remove('open');render();window.scrollTo(0,0)}
+function fromHash(){const h=(location.hash||'').slice(1);if(!h)return;for(const e of Object.keys(ENT).sort((a,b)=>b.length-a.length)){const k=e.replace(/_/g,'-');if(h===k){view.name='entity';view.ent=e;return}if(h.startsWith(k+'-')){view.name='detail';view.ent=e;view.id=h.slice(k.length+1);return}}if(['dashboard','alertes','controles','rapports','portefeuille','parametres','donnees','aide'].includes(h))view.name=h}
+
+function refresh(){computeAll();render()}
+function render(){
+ if(mode==='db'&&!dbReady)return;
+ renderNav();
+ const pRef=S.params.dateOverride?` (forcée)`:'';
+ $('#syncInfo').textContent=`Situation au ${fmtD(fromDn(TD))}${pRef} · ${mode==='db'?'base partagée':'données sur cet appareil'}`;syncStatus();
+ const V={dashboard:vDash,alertes:vAlerts,controles:vCtl,rapports:vRpt,portefeuille:vPort,parametres:vParams,donnees:vData,aide:vHelp,entity:vEntity,detail:vDetail}[view.name]||vDash;
+ V();
+}
+function setTitle(t){$('#ttl').textContent=t;document.title=t+' – AMM'}
+
+/* ---------- Vue : tableau de bord ---------- */
+function vDash(){setTitle('Tableau de bord');const P=S.params,f=view.dash;
+ const all=S.data.REGISTRE_AMM||[];
+ const R=all.filter(r=>(!f.dem||r.__c.D===f.dem)&&(!f.stat||r.AE===f.stat)&&(!f.an||String(r.__c.AU)===f.an)&&(!f.cat||r.__c.L===f.cat));
+ const ph=k=>R.filter(r=>r.__c.AF===k).length;
+ const app=ph('Approuvé'),ref=ph('Refusé');
+ const fees=R.reduce((s,r)=>s+r.__c.Y,0),paid=R.reduce((s,r)=>s+r.__c.AA,0);
+ const comp=R.filter(r=>r.__c.R!=='');const avg=comp.length?comp.reduce((s,r)=>s+r.__c.R,0)/comp.length:null;
+ const qOpen=(S.data.QUERIES||[]).filter(q=>q.__c.S==='Oui'&&(!f.dem||q.__c.C===f.dem)).length;
+ const late=R.filter(r=>r.__c.AO==='Oui').length;const red=ALERTS.filter(a=>a.lv==='Rouge').length;
+ const opt=(arr,val,l)=>`<option value="">${l} : tous</option>`+[...new Set(arr.filter(Boolean))].sort().map(x=>`<option ${String(x)===val?'selected':''}>${esc(x)}</option>`).join('');
+ const byStat={};for(const r of R){const k=r.AE||'(sans statut)';byStat[k]=(byStat[k]||0)+1}
+ const mx=Math.max(1,...Object.values(byStat));
+ const byDem={};for(const r of R){byDem[r.__c.D||'—']=(byDem[r.__c.D||'—']||0)+1}
+ const byFab={};for(const r of R){byFab[r.__c.J||'—']=(byFab[r.__c.J||'—']||0)+1}
+ const months=[];const t=new Date(TD*864e5);for(let i=9;i>=0;i--){const d=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()-i,1));months.push(d.toISOString().slice(0,7))}
+ const dep=months.map(m=>R.filter(r=>(r.W||'').startsWith(m)).length),mxd=Math.max(1,...dep);
+ const hb=(o,m,pk)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="hb"><span>${esc(k)}</span><div class="tr"><div class="${pk?'pk':''}" style="width:${v/m*100}%"></div></div><b>${v}</b></div>`).join('')||'<p class="empty">Aucun dossier</p>';
+ const top=ALERTS.slice(0,8);
+ const nTot=Object.entries(S.data).filter(([e])=>e!=='JOURNAL').reduce((s,[,a])=>s+a.length,0);
+ $('#main').innerHTML=`${mode==='db'&&dbEmpty?banner():''}${mode==='local'&&!nTot?`<div class="ban"><b>Bienvenue.</b> L’application est vide sur ce téléphone. Importez le classeur <b>AMM_Registre_Management_System.xlsx</b> ou une sauvegarde .json, ou commencez la saisie (Demandeurs, Produits, puis Registre AMM).<div class="bar" style="margin:10px 0 0"><a class="btn p" href="#donnees" data-k="donnees" style="text-decoration:none">Importer mes données</a></div></div>`:''}
+ <section class="hero"><div><h2>${R.length} dossier${R.length>1?'s':''} AMM suivis, dont ${R.filter(r=>r.__c.AG==='Oui').length} actifs${late?` et ${late} en retard`:''}</h2>
+ <p>${esc(P.repLocal)} · ${esc(P.pays)} · ${esc(P.autorite)}</p>
+ <p style="margin-top:10px;font-size:13px">Le représentant local est un intermédiaire et coordinateur : les décisions relèvent de l’autorité.</p></div>
+ <div class="nums"><div><b class="${red?'pk':''}">${ALERTS.length}</b><span>alertes (${red} en rouge)</span></div><div><b>${qOpen}</b><span>questions ouvertes</span></div><div><b>${fmtN(fees-paid)}</b><span>restant à payer (${esc(P.devRef)})</span></div><div><b>${avg==null?'–':Math.round(avg*100)+' %'}</b><span>complétude documentaire moyenne</span></div></div></section>
+ <div class="bar noprint"><select class="f" id="fDem" aria-label="Demandeur">${opt(all.map(r=>r.__c.D),f.dem,'Demandeur')}</select><select class="f" id="fStat" aria-label="Statut">${opt(all.map(r=>r.AE),f.stat,'Statut')}</select><select class="f" id="fCat" aria-label="Catégorie">${opt(all.map(r=>r.__c.L),f.cat,'Catégorie')}</select><select class="f" id="fAn" aria-label="Année">${opt(all.map(r=>String(r.__c.AU)),f.an,'Année')}</select></div>
+ <div class="kpis">
+ ${[['Demandeurs actifs',(S.data.DEMANDEURS||[]).filter(r=>r.L==='Actif').length],['Fabricants (sites)',(S.data.FABRICANTS||[]).length],['Produits enregistrés',(S.data.PRODUITS||[]).length],['Dossiers (filtrés)',R.length,'hot'],['En préparation',ph('Préparation')],['Déposés',ph('Déposé')],['En évaluation',ph('Évaluation')],['En attente de compléments',ph('Compléments')],['Approuvés',app],['Refusés',ref],['Clôturés',ph('Clôturé')],['En retard',late,late?'al':''],['AMM proches expiration',ALERTS.filter(a=>a.t===9).length],['Renouvellements à préparer',ALERTS.filter(a=>a.t===10).length],['Frais totaux ('+P.devRef+')',fmtN(fees)],['Montant payé ('+P.devRef+')',fmtN(paid)],["Taux d'approbation",app+ref?Math.round(app/(app+ref)*100)+' %':'–']].map(([l,v,c])=>`<div class="kpi ${c||''}"><b>${v}</b><span>${esc(l)}</span></div>`).join('')}
+ </div>
+ <div class="g2">
+ <div class="card"><h3>Dossiers par statut réglementaire</h3>${hb(byStat,mx)}</div>
+ <div class="card"><h3>Prochaines échéances</h3>${top.length?`<table class="t stack"><thead><tr><th>Niveau</th><th>Échéance</th><th>Objet</th></tr></thead><tbody>${top.map(a=>`<tr data-go="${a.e}|${esc(a.id)}"><td><span class="bd ${badgeCls(a.lv)}">${a.lv}</span></td><td>${a.d<0?Math.abs(a.d)+' j de retard':'dans '+a.d+' j'}</td><td>${esc(a.txt)}</td></tr>`).join('')}</tbody></table><p><a href="#alertes" data-k="alertes">Toutes les alertes ▸</a></p>`:'<p class="empty">Aucune alerte</p>'}</div>
+ <div class="card"><h3>Dépôts officiels – 10 derniers mois</h3><div class="cols">${months.map((m,i)=>`<div><b>${dep[i]||''}</b><i style="height:${dep[i]/mxd*100}%"></i>${m.slice(5)}/${m.slice(2,4)}</div>`).join('')}</div></div>
+ <div class="card"><h3>Dossiers par fabricant</h3>${hb(byFab,Math.max(1,...Object.values(byFab)),true)}</div>
+ </div>`;
+ for(const[id,k]of[['fDem','dem'],['fStat','stat'],['fCat','cat'],['fAn','an']])$('#'+id).onchange=e=>{view.dash[k]=e.target.value;vDash()};
+ if($('#seedBtn'))$('#seedBtn').onclick=seedDb;bindRows();
+}
+
+/* ---------- Vue : alertes ---------- */
+function vAlerts(){setTitle('Alertes & échéances');const T1=S.params.T1;
+ const cnt=t=>{const a=ALERTS.filter(x=>x.t===t);return{n:a.length,r:a.filter(x=>x.lv==='Rouge').length,o:a.filter(x=>x.lv==='Orange').length,y:a.filter(x=>x.lv==='Jaune').length,g:a.filter(x=>x.lv==='Vert').length}};
+ const f=view.f;const L=ALERTS.filter(a=>!f||String(a.t)===f||a.lv===f);
+ $('#main').innerHTML=`<div class="card"><h3>Synthèse (horizon de surveillance : ${T1} jours)</h3><div class="scroll"><table class="t"><thead><tr><th>N°</th><th>Type d’alerte</th><th>Total</th><th>Rouge</th><th>Orange</th><th>Jaune</th><th>Vert</th></tr></thead><tbody>
+ ${ATYPES.map((l,i)=>{const c=cnt(i+1);return `<tr data-af="${i+1}"><td>${i+1}</td><td>${esc(l)}</td><td><b>${c.n}</b></td><td>${c.r?`<span class="bd r">${c.r}</span>`:''}</td><td>${c.o?`<span class="bd o">${c.o}</span>`:''}</td><td>${c.y?`<span class="bd y">${c.y}</span>`:''}</td><td>${c.g?`<span class="bd g">${c.g}</span>`:''}</td></tr>`}).join('')}
+ </tbody></table></div><p class="mute" style="font-size:13px">Rouge : échéance dépassée · Orange : ≤ ${S.params.orange} j · Jaune : ≤ ${S.params.jaune} j · Vert : au-delà. Délais internes paramétrables (non officiels).</p></div>
+ <div class="bar"><select class="f" id="af"><option value="">Toutes les alertes (${ALERTS.length})</option>${ATYPES.map((l,i)=>`<option value="${i+1}" ${f==String(i+1)?'selected':''}>${i+1}. ${esc(l)}</option>`).join('')}${['Rouge','Orange','Jaune','Vert'].map(l=>`<option ${f===l?'selected':''}>${l}</option>`).join('')}</select></div>
+ <div class="card">${L.length?`<table class="t stack"><thead><tr><th>Niveau</th><th>Type</th><th>Réf.</th><th>Objet</th><th>Échéance</th><th>Jours</th></tr></thead><tbody>${L.map(a=>`<tr data-go="${a.e}|${esc(a.id)}"><td><span class="bd ${badgeCls(a.lv)}">${a.lv}</span></td><td>${esc(ATYPES[a.t-1])}</td><td class="id">${esc(a.id)}</td><td>${esc(a.txt)}</td><td>${fmtD(a.due)}</td><td>${a.d<0?`<b style="color:var(--red)">${a.d}</b>`:a.d}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">Aucune alerte pour ce filtre.</p>'}</div>`;
+ $('#af').onchange=e=>{view.f=e.target.value;vAlerts()};
+ document.querySelectorAll('[data-af]').forEach(tr=>tr.onclick=()=>{view.f=tr.dataset.af;vAlerts()});
+}
+
+/* ---------- Vue : contrôles ---------- */
+function vCtl(){setTitle('Contrôles qualité');const L=controls();const bad=L.filter(c=>c.items.length).length;
+ $('#main').innerHTML=`<div class="card"><h3>${bad} contrôle${bad>1?'s':''} sur ${L.length} signalent des anomalies</h3>
+ ${L.map((c,i)=>`<details class="ctl" ${c.items.length&&i<0?'open':''}><summary><b>${i+1}.</b><span>${esc(c.l)}</span>${c.items.length?`<span class="bd r" style="flex:none">${c.items.length}</span>`:'<span class="bd g" style="flex:none">OK</span>'}</summary>
+ ${c.items.length?`<table class="t" style="margin:6px 0 4px"><tbody>${c.items.map(x=>`<tr data-go="${x.e}|${esc(x.id)}"><td class="id">${esc(x.id)}</td><td>${esc(ENT[x.e].s)}</td><td>${esc(x.x)}</td></tr>`).join('')}</tbody></table>`:''}</details>`).join('')}</div>`}
+
+/* ---------- Vue : rapports ---------- */
+const RPTS=[['1 – Rapport général du portefeuille AMM','REGISTRE_AMM',r=>true],['2 – Rapport individuel par demandeur','REGISTRE_AMM',r=>true],['3 – Rapport individuel par laboratoire','REGISTRE_AMM',r=>true],["4 – Produits en cours d'enregistrement",'REGISTRE_AMM',r=>r.__c.AG==='Oui'],['5 – Dossiers incomplets','REGISTRE_AMM',r=>r.__c.AG==='Oui'&&r.__c.S!=='Complet'],['6 – Dossiers en retard','REGISTRE_AMM',r=>r.__c.AO==='Oui'],['7 – Questions réglementaires ouvertes','QUERIES',r=>r.__c.S==='Oui'],['8 – Paiements','PAIEMENTS',r=>true],['9 – AMM accordées','DECISIONS_AMM',r=>r.__c.W==='Accordée'],['10 – Renouvellements à préparer','DECISIONS_AMM',r=>r.__c.W==='Accordée'&&r.__c.R&&dn(r.__c.R)-TD<=num(S.params.T1)],['11 – Variations','VARIATIONS_RENOUV',r=>true],['12 – Documents expirés','CHECKLIST_DOCS',r=>r.__c.O==='Expiré']];
+const RCOLS={REGISTRE_AMM:['A','B','D','F','H','I','N','W','V','AE','AC','AX','AK','AL'],QUERIES:['A','B','C','E','F','G','H','Q','R'],PAIEMENTS:['A','B','D','E','C','F','H','I','J','P','Q'],DECISIONS_AMM:['A','B','T','U','D','E','H','R','W'],VARIATIONS_RENOUV:['A','B','E','F','G','L','N','T'],CHECKLIST_DOCS:['A','B','C','D','F','N','O','Q']};
+const demOf=(e,r)=>e==='REGISTRE_AMM'?r.__c.D:e==='VARIATIONS_RENOUV'?r.__c.F:e==='DECISIONS_AMM'?r.__c.U:r.__c.C||r.__c.D;
+function rptRows(){const[,e,fn]=RPTS[view.rpt-1];let rows=(S.data[e]||[]).filter(fn);if(view.rptDem){if(view.rpt===3)rows=rows.filter(r=>r.__c.F===view.rptDem);else rows=rows.filter(r=>demOf(e,r)===view.rptDem)}return{e,rows,cols:RCOLS[e]}}
+function vRpt(){setTitle('Rapports');const{e,rows,cols}=rptRows();const isLab=view.rpt===3;
+ const choices=isLab?(S.data.LABORATOIRES||[]).map(r=>r.B):(S.data.DEMANDEURS||[]).map(r=>r.B);
+ $('#main').innerHTML=`<div class="bar"><select class="f" id="rt">${RPTS.map((r,i)=>`<option value="${i+1}" ${view.rpt===i+1?'selected':''}>${esc(r[0])}</option>`).join('')}</select>
+ <select class="f" id="rd"><option value="">${isLab?'(Tous les laboratoires)':'(Tous les demandeurs)'}</option>${choices.map(x=>`<option ${x===view.rptDem?'selected':''}>${esc(x)}</option>`).join('')}</select>
+ <button class="btn" id="rx">Exporter en Excel</button></div>
+ <div class="card"><h3>${esc(RPTS[view.rpt-1][0])} · ${rows.length} ligne${rows.length>1?'s':''}</h3><p class="mute" style="margin-top:-6px">${esc(S.params.repLocal)} – situation au ${fmtD(fromDn(TD))}${view.rptDem?' – '+esc(view.rptDem):''}</p>
+ ${tableHTML(e,rows,cols)}</div>`;
+ $('#rt').onchange=x=>{view.rpt=+x.target.value;view.rptDem='';vRpt()};$('#rd').onchange=x=>{view.rptDem=x.target.value;vRpt()};
+ $('#rx').onclick=()=>exportTable(RPTS[view.rpt-1][0].replace(/[^\wÀ-ÿ -]/g,'').slice(0,28),e,rows,cols);bindRows()}
+
+/* ---------- Vue : portefeuille ---------- */
+function vPort(){setTitle('Portefeuille par demandeur');
+ const D=S.data.DEMANDEURS||[];
+ $('#main').innerHTML=D.map(d=>{const ds=(S.data.REGISTRE_AMM||[]).filter(r=>r.C===d.A);const prods=(S.data.PRODUITS||[]).filter(p=>p.S===d.A);
+  return `<div class="card"><h3><a href="#" data-go="DEMANDEURS|${esc(d.A)}">${esc(d.B)}</a></h3>
+  <div class="kpis"><div class="kpi"><b>${prods.length}</b><span>Produits</span></div><div class="kpi"><b>${ds.length}</b><span>Dossiers AMM</span></div><div class="kpi"><b>${ds.filter(r=>r.__c.AG==='Oui').length}</b><span>Dossiers actifs</span></div><div class="kpi"><b>${ds.filter(r=>['Approuvé','Clôturé'].includes(r.__c.AF)).length}</b><span>Approuvés / clôturés</span></div><div class="kpi ${d.__c.W!=='Oui'?'al':''}"><b>${d.__c.W==='Oui'?'Oui':'Non'}</b><span>Mandat valide</span></div></div>
+  ${tableHTML('REGISTRE_AMM',ds,['A','H','I','F','AE','AC','AP','AX','AK'])}</div>`}).join('')||'<p class="empty">Aucun demandeur.</p>';bindRows()}
+
+/* ---------- Vue : liste d'une entité ---------- */
+function tableHTML(e,rows,cols,opts={}){if(!rows.length)return '<p class="empty">Aucun enregistrement.</p>';
+ return `<div class="scroll"><table class="t stack"><thead><tr>${cols.map(k=>`<th data-sort="${k}">${esc(label(e,k))}${view.sort?.k===k?(view.sort.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr data-go="${e}|${esc(r.A)}">${cols.map(k=>`<td class="${FMAP[e][k]?.t==='textarea'||k==='G'&&e==='QUERIES'||k==='I'&&e==='ECHANGES_AUTORITE'?'cl':''}">${disp(e,r,k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function bindRows(){document.querySelectorAll('[data-go]').forEach(el=>el.onclick=ev=>{ev.preventDefault();const[e,id]=el.dataset.go.split('|');view.ent=e;go('e:'+e,id)})}
+function vEntity(){const e=view.ent,m=ENT[e];setTitle(m.l);
+ let rows=(S.data[e]||[]).slice();const q=view.q.toLowerCase();
+ if(q)rows=rows.filter(r=>JSON.stringify(r).toLowerCase().includes(q)||JSON.stringify(r.__c).toLowerCase().includes(q));
+ if(view.f)rows=rows.filter(r=>String(rawVal(e,r,m.filt)??'')===view.f);
+ if(view.sort){const{k,d}=view.sort;rows.sort((a,b)=>{const x=rawVal(e,a,k)??'',y=rawVal(e,b,k)??'';return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'fr',{numeric:true}))*d})}
+ else if(e==='JOURNAL')rows.reverse();
+ const fv=[...new Set((S.data[e]||[]).map(r=>rawVal(e,r,m.filt)).filter(v=>v!==''&&v!=null))].sort();
+ $('#main').innerHTML=`<div class="bar"><input class="f" id="q" type="search" placeholder="Rechercher…" value="${esc(view.q)}"><select class="f" id="fl"><option value="">${esc(label(e,m.filt))} : tous</option>${fv.map(v=>`<option ${String(v)===view.f?'selected':''}>${esc(v)}</option>`).join('')}</select>
+ ${e!=='JOURNAL'?`<button class="btn p" id="add">+ ${esc(m.s)}</button>`:''}<button class="btn" id="xl">Exporter en Excel</button></div>
+ <div class="card"><h3>${rows.length} enregistrement${rows.length>1?'s':''}</h3>${tableHTML(e,rows,m.cols)}</div>`;
+ const qi=$('#q');qi.oninput=()=>{view.q=qi.value;const pos=qi.selectionStart;vEntity();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)};
+ $('#fl').onchange=x=>{view.f=x.target.value;vEntity()};
+ if($('#add'))$('#add').onclick=()=>openForm(e,null,{});
+ $('#xl').onclick=()=>exportTable(m.l.slice(0,28),e,rows,['A',...FIELDS(e).map(f=>f.k),...calcKeys(e)]);
+ document.querySelectorAll('th[data-sort]').forEach(th=>th.onclick=()=>{const k=th.dataset.sort;view.sort=view.sort?.k===k?{k,d:-view.sort.d}:{k,d:1};vEntity()});
+ bindRows()}
+function calcKeys(e){const hs=SCHEMA[e].headers;return Object.keys(hs).filter(k=>k!=='A'&&!FMAP[e][k]&&!/^(d_|s_|seq|last_raw|anom_raw|cle|att_f|pay_f|lim_f)/.test(hs[k])&&!/^Ouvrir/.test(hs[k]))}
+
+/* ---------- Vue : fiche ---------- */
+function vDetail(){const e=view.ent,m=ENT[e],r=IDX[e]?.[view.id];
+ if(!r){setTitle(m.l);$('#main').innerHTML=`<p class="empty">Enregistrement ${esc(view.id)} introuvable. <a href="#" id="bk">Retour</a></p>`;$('#bk').onclick=ev=>{ev.preventDefault();go('e:'+e)};return}
+ setTitle(`${m.s} ${r.A}`);
+ const inF=FIELDS(e).filter(f=>r[f.k]!==undefined&&r[f.k]!=='');const emptyF=FIELDS(e).filter(f=>r[f.k]===undefined||r[f.k]==='');
+ const cks=calcKeys(e).filter(k=>r.__c[k]!==''&&r.__c[k]!=null);
+ let extra='';
+ if(e==='REGISTRE_AMM'){const wf=(S.data.WORKFLOW||[]).filter(x=>x.B===r.A);const steps=S.lists.Etapes||[];
+  extra=`<div class="card"><h3>Avancement du workflow ${r.__c.AP?'('+esc(r.__c.AP)+')':''}</h3><div class="steps">${steps.map(s=>{const w=wf.find(x=>x.D===s);const st=w?.I||'';return `<div class="${st==='Terminé'?'ok':st==='En cours'?'cur':st==='Bloqué'?'bl':''}"><b>${esc(s)}</b><br>${esc(st||'—')}</div>`}).join('')}</div>
+  <div class="bar noprint" style="margin:10px 0 0"><button class="btn s" id="genWf">Créer les 8 étapes manquantes</button><button class="btn s" id="genCk">Générer la checklist CTD (${S.catalogue.length} documents)</button></div></div>
+  <div class="kpis"><div class="kpi ${badgeCls(r.__c.AX)==='r'?'al':''}"><b>${esc(r.__c.AX)}</b><span>Niveau d'alerte</span></div><div class="kpi"><b>${r.__c.R===''?'–':Math.round(r.__c.R*100)+' %'}</b><span>Complétude documentaire</span></div><div class="kpi"><b>${fmtN(r.__c.AB)}</b><span>Solde à payer (${esc(S.params.devRef)})</span></div><div class="kpi"><b>${r.__c.AN===''?'–':r.__c.AN+' j'}</b><span>Depuis le dépôt</span></div></div>`}
+ // enfants
+ const kids=[];for(const e2 in ENT){if(e2==='JOURNAL')continue;for(const f of FIELDS(e2))if(f.t==='ref'&&f.ref===e){const rows=(S.data[e2]||[]).filter(x=>x[f.k]===r.A);kids.push({e2,f:f.k,rows})}
+  if(e==='PAYS')for(const f of FIELDS(e2))if(f.t==='pays'){const rows=(S.data[e2]||[]).filter(x=>x[f.k]===r.B);if(rows.length)kids.push({e2,f:null,rows})}}
+ const hist=(S.data.JOURNAL||[]).filter(j=>j.E===r.A).slice(-8).reverse();
+ $('#main').innerHTML=`<div class="bar noprint"><button class="btn" id="bk">◀ ${esc(m.l)}</button>${e!=='JOURNAL'?`<button class="btn p" id="ed">Modifier</button><button class="btn" id="dup">Dupliquer</button><button class="btn d" id="del">Supprimer</button>`:''}</div>
+ <div class="card"><h3>${esc(r.A)} · ${esc(String(m.name(r)||'').slice(0,120))}</h3><dl class="dl">${inF.map(f=>`<div class="${f.t==='textarea'?'wide':''}"><dt>${esc(f.l)}</dt><dd>${disp(e,r,f.k)}</dd></div>`).join('')}</dl>
+ ${emptyF.length?`<p class="mute" style="font-size:13px;margin:12px 0 0">Champs non renseignés : ${emptyF.map(f=>esc(f.l)).join(' · ')}</p>`:''}</div>
+ ${extra}
+ ${cks.length?`<div class="card calc"><h3>Valeurs calculées automatiquement</h3><dl class="dl">${cks.map(k=>`<div><dt>${esc(label(e,k))}</dt><dd>${disp(e,r,k)}</dd></div>`).join('')}</dl></div>`:''}
+ ${kids.map(k=>`<div class="card"><div class="bar" style="margin-bottom:6px"><h3 style="margin:0;flex:1">${esc(ENT[k.e2].l)} (${k.rows.length})</h3>${k.f?`<button class="btn s noprint" data-add="${k.e2}|${k.f}">+ Ajouter</button>`:''}</div>${k.rows.length?tableHTML(k.e2,k.rows,ENT[k.e2].cols.filter(c=>c!==k.f)):'<p class="mute">Aucun.</p>'}</div>`).join('')}
+ ${hist.length?`<div class="card"><h3>Historique</h3>${hist.map(j=>`<div class="mute" style="font-size:13.5px">${esc(j.B)} · ${esc(j.C)} · ${esc(j.F)} ${esc(j.G||'')}</div>`).join('')}</div>`:''}`;
+ $('#bk').onclick=()=>go('e:'+e);
+ if($('#ed')){$('#ed').onclick=()=>openForm(e,r);$('#dup').onclick=()=>{const c=stripCalc(r);delete c.A;openForm(e,null,c)};$('#del').onclick=()=>confirmDel(e,r)}
+ document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const[e2,f]=b.dataset.add.split('|');const pre={[f]:r.A};if(e2==='DECISIONS_AMM'&&e==='REGISTRE_AMM')pre.C=r.G;openForm(e2,null,pre)});
+ if($('#genWf'))$('#genWf').onclick=()=>genWorkflow(r);if($('#genCk'))$('#genCk').onclick=()=>genChecklist(r);
+ bindRows()}
+async function genWorkflow(r){const have=new Set((S.data.WORKFLOW||[]).filter(x=>x.B===r.A).map(x=>x.D));let n=0;
+ for(const s of S.lists.Etapes||[])if(!have.has(s)){const rec={A:nextId('WORKFLOW'),B:r.A,D:s,I:'À faire'};(S.data.WORKFLOW=S.data.WORKFLOW||[]).push(rec);await putRec('WORKFLOW',rec);n++}
+ if(n)await logJ('WORKFLOW',r.A,'Création',n+' étape(s) créée(s)');toast(n?n+' étape(s) créée(s)':'Les 8 étapes existent déjà');refresh()}
+async function genChecklist(r){const have=new Set((S.data.CHECKLIST_DOCS||[]).filter(x=>x.B===r.A).map(x=>x.D));let n=0;const todo=S.catalogue.filter(c=>!have.has(c.code));
+ for(const c of todo){const rec={A:nextId('CHECKLIST_DOCS'),B:r.A,D:c.code,H:c.requis==='Oui'?'Oui':c.requis||'À confirmer',I:'Non',P:'Non reçu'};(S.data.CHECKLIST_DOCS=S.data.CHECKLIST_DOCS||[]).push(rec);await putRec('CHECKLIST_DOCS',rec);n++}
+ if(n)await logJ('CHECKLIST_DOCS',r.A,'Création',n+' document(s) ajouté(s) à la checklist');toast(n?n+' document(s) ajouté(s)':'La checklist est déjà complète');refresh()}
+
+/* ---------- Formulaire ---------- */
+function options(f,val){let arr=[];
+ if(f.t==='list')arr=(S.lists[f.list]||[]).map(v=>[v,v]);
+ else if(f.t==='pays')arr=(S.data.PAYS||[]).map(p=>[p.B,p.B]);
+ else if(f.t==='doc')arr=S.catalogue.map(c=>[c.code,c.code+' – '+c.nom]);
+ else if(f.t==='ref')arr=(S.data[f.ref]||[]).map(x=>[x.A,x.A+' – '+String(ENT[f.ref].name(x)||'').slice(0,70)]);
+ if(val&&!arr.some(a=>a[0]===val))arr.unshift([val,val+' (hors liste)']);
+ return '<option value=""></option>'+arr.map(([v,l])=>`<option value="${esc(v)}" ${v===val?'selected':''}>${esc(l)}</option>`).join('')}
+let FORM=null;
+function openForm(e,r,pre){const m=ENT[e];const vals=r?stripCalc(r):{...pre};FORM={e,id:r?.A||null};
+ const fl=FIELDS(e);
+ $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><form class="box" id="frm"><h3>${r?'Modifier '+esc(r.A):'Nouveau – '+esc(m.s)}</h3><div class="fg">
+ ${fl.map(f=>{const v=vals[f.k]??'';const id='fld_'+f.k;let inp;
+  if(['list','pays','doc','ref'].includes(f.t))inp=`<select class="f" id="${id}" name="${f.k}">${options(f,v)}</select>`;
+  else if(f.t==='date')inp=`<input class="f" type="date" id="${id}" name="${f.k}" value="${esc(isISO(v)?v.slice(0,10):'')}">`;
+  else if(f.t==='num')inp=`<input class="f" type="number" step="any" id="${id}" name="${f.k}" value="${esc(v)}">`;
+  else if(f.t==='textarea')inp=`<textarea class="f" id="${id}" name="${f.k}">${esc(v)}</textarea>`;
+  else inp=`<input class="f" type="${f.t==='url'?'url':'text'}" id="${id}" name="${f.k}" value="${esc(v)}">`;
+  return `<label class="${f.t==='textarea'?'wide':''}" for="${id}">${esc(f.l)}${inp}</label>`}).join('')}
+ </div><div class="bar" style="margin:16px 0 0;justify-content:flex-end"><button type="button" class="btn" id="cx">Annuler</button><button class="btn p" type="submit">Enregistrer</button></div></form></div>`;
+ $('#cx').onclick=closeForm;$('#mdl').onclick=ev=>{if(ev.target.id==='mdl')closeForm()};
+ $('#frm').onsubmit=async ev=>{ev.preventDefault();const rec=r?stripCalc(r):{};const changed=[];
+  for(const f of fl){const el=document.getElementById('fld_'+f.k);let v=el.value.trim();if(f.t==='num'&&v!=='')v=parseFloat(v);const old=rec[f.k]??'';if(v===''){if(old!=='')changed.push(f.l);delete rec[f.k]}else{if(String(old)!==String(v))changed.push(f.l);rec[f.k]=v}}
+  if(e==='CHECKLIST_DOCS'&&rec.D&&!rec.H){const c=S.catalogue.find(x=>x.code===rec.D);if(c)rec.H=c.requis}
+  if(!Object.keys(rec).some(k=>k!=='A')){toast('Formulaire vide');return}
+  const isNew=!r;if(isNew){rec.A=nextId(e);(S.data[e]=S.data[e]||[]).push(rec)}
+  closeForm();
+  try{await putRec(e,rec);await logJ(e,rec.A,isNew?'Création':'Modification',isNew?'':changed.slice(0,6).join(', '));toast((isNew?'Créé : ':'Enregistré : ')+rec.A);if(isNew){view.ent=e;go('e:'+e,rec.A)}else refresh()}catch(err){toast("Échec de l'enregistrement : "+(err?.message||err))}};
+ setTimeout(()=>{const f=document.querySelector('#frm .f');f&&f.focus()},30)}
+function closeForm(){$('#modalRoot').innerHTML='';FORM=null}
+function confirmDel(e,r){let refs=0;for(const e2 in ENT)for(const f of FIELDS(e2))if(f.t==='ref'&&f.ref===e)refs+=(S.data[e2]||[]).filter(x=>x[f.k]===r.A).length;
+ const gov=['ECHANGES_AUTORITE','PAIEMENTS','DECISIONS_AMM'].includes(e);
+ $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><div class="box" style="max-width:520px"><h3>Supprimer ${esc(r.A)} ?</h3>
+ <p>${refs?`<b>${refs} enregistrement(s)</b> y font référence et deviendront orphelins. `:''}${gov?'Bonne pratique : ne pas supprimer un échange, un paiement ou une décision – ajoutez plutôt une nouvelle ligne (ex. remboursement). ':''}Cette suppression est définitive (elle reste tracée dans le journal).</p>
+ <div class="bar" style="justify-content:flex-end;margin:0"><button class="btn" id="cx">Annuler</button><button class="btn d" id="ok">Supprimer définitivement</button></div></div></div>`;
+ $('#cx').onclick=closeForm;$('#ok').onclick=async()=>{closeForm();S.data[e]=S.data[e].filter(x=>x.A!==r.A);await delRec(e,r.A);await logJ(e,r.A,'Suppression',ENT[e].name(r)?String(ENT[e].name(r)).slice(0,80):'');toast('Supprimé');go('e:'+e)}}
+
+/* ---------- Paramètres ---------- */
+const PFIELDS=[['repLocal','Représentant local'],['pays','Pays de réglementation'],['autorite','Autorité réglementaire concernée'],['utilisateur','Nom de l’utilisateur (journal)'],['prefix','Préfixe des références internes'],['devRef','Devise de référence (consolidation)'],['dateOverride',"Date de référence forcée (vide = aujourd'hui)",'date'],['T1','Horizon de surveillance des alertes (jours)','n'],['jaune','Seuil JAUNE : jours restants ≤','n'],['orange','Seuil ORANGE : jours restants ≤','n'],['dComplet',"Délai interne cible de complétude d'un dossier (j)",'n'],['dTransm','Délai interne de transmission après validation (j)','n'],['dInact',"Délai d'inactivité d'un dossier actif (j)",'n'],['dQuery','Délai de réponse par défaut aux questions (j)','n'],['dRenouv','Avance de préparation des renouvellements (j)','n'],['dVar','Délai indicatif de décision sur une variation (j)','n']];
+function vParams(){setTitle('Paramètres & listes');const P=S.params;const ln=Object.keys(S.lists).sort();
+ $('#main').innerHTML=`<form class="card" id="pf"><h3>Paramètres généraux</h3><p class="mute" style="margin-top:-4px;font-size:13.5px">Les délais et seuils sont des paramètres INTERNES, non officiels tant que la réglementation applicable n’a pas été vérifiée.</p><div class="fg">
+ ${PFIELDS.map(([k,l,t])=>`<label for="p_${k}">${esc(l)}<input class="f" id="p_${k}" type="${t==='n'?'number':t==='date'?'date':'text'}" value="${esc(P[k]??'')}"></label>`).join('')}</div>
+ <div class="bar" style="margin:14px 0 0"><button class="btn p">Enregistrer les paramètres</button></div></form>
+ <div class="g2"><form class="card" id="lf"><h3>Listes déroulantes</h3><div class="bar"><select class="f" id="ls">${ln.map(n=>`<option ${n===view.plist?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
+ <label class="mute" for="lt" style="font-size:13px">Une valeur par ligne</label><textarea class="f" id="lt" style="min-height:240px">${esc((S.lists[view.plist]||[]).join('\n'))}</textarea>
+ <div class="bar" style="margin:10px 0 0"><button class="btn p">Enregistrer la liste</button></div></form>
+ <form class="card" id="xf"><h3>Statuts → phase (KPI) et taux de change</h3><label class="mute" for="ph" style="font-size:13px">Statut = Phase (une ligne par statut)</label><textarea class="f" id="ph" style="min-height:170px">${esc(Object.entries(S.phase).map(([a,b])=>a+' = '+b).join('\n'))}</textarea>
+ <label class="mute" for="rt2" style="font-size:13px;display:block;margin-top:10px">Devise = valeur en BIF d'une unité (illustratif)</label><textarea class="f" id="rt2" style="min-height:90px">${esc(Object.entries(S.rates).map(([a,b])=>a+' = '+b).join('\n'))}</textarea>
+ <div class="bar" style="margin:10px 0 0"><button class="btn p">Enregistrer</button></div></form></div>
+ <div class="card"><div class="bar"><h3 style="margin:0;flex:1">Catalogue des documents CTD (${S.catalogue.length})</h3><button class="btn s" id="addDoc">+ Document</button></div>
+ <div class="scroll"><table class="t"><thead><tr><th>Code</th><th>Module</th><th>Nom du document</th><th>Requis par défaut</th></tr></thead><tbody>${S.catalogue.map((c,i)=>`<tr data-ci="${i}"><td class="id">${esc(c.code)}</td><td>${esc(c.module)}</td><td>${esc(c.nom)}<div class="mute" style="font-size:12.5px">${esc(c.desc||'')}</div></td><td>${esc(c.requis)}</td></tr>`).join('')}</tbody></table></div></div>`;
+ $('#pf').onsubmit=async ev=>{ev.preventDefault();for(const[k,,t]of PFIELDS){let v=$('#p_'+k).value.trim();if(t==='n')v=v===''?'':parseFloat(v);S.params[k]=v}await saveCfg();await logJ('PARAMETRES','—','Modification','Paramètres généraux');toast('Paramètres enregistrés');refresh()};
+ $('#ls').onchange=e=>{view.plist=e.target.value;vParams()};
+ $('#lf').onsubmit=async ev=>{ev.preventDefault();S.lists[view.plist]=$('#lt').value.split('\n').map(s=>s.trim()).filter(Boolean);await saveCfg();await logJ('PARAMETRES',view.plist,'Modification','Liste');toast('Liste enregistrée')};
+ $('#xf').onsubmit=async ev=>{ev.preventDefault();const parse=t=>Object.fromEntries(t.split('\n').map(l=>l.split('=')).filter(a=>a.length>=2).map(([a,...b])=>[a.trim(),b.join('=').trim()]));S.phase=parse($('#ph').value);S.rates=Object.fromEntries(Object.entries(parse($('#rt2').value)).map(([a,b])=>[a,num(b)]));await saveCfg();toast('Enregistré');refresh()};
+ $('#addDoc').onclick=()=>docForm(-1);document.querySelectorAll('[data-ci]').forEach(tr=>tr.onclick=()=>docForm(+tr.dataset.ci))}
+function docForm(i){const c=i>=0?S.catalogue[i]:{code:'',module:'Module 1',nom:'',desc:'',requis:'Oui'};
+ $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><form class="box" id="frm" style="max-width:640px"><h3>${i>=0?'Modifier '+esc(c.code):'Nouveau document du catalogue'}</h3><div class="fg">
+ <label for="c1">Code<input class="f" id="c1" value="${esc(c.code)}" required></label><label for="c2">Module CTD<select class="f" id="c2">${(S.lists.Modules||[]).map(m=>`<option ${m===c.module?'selected':''}>${esc(m)}</option>`).join('')}</select></label>
+ <label class="wide" for="c3">Nom du document<input class="f" id="c3" value="${esc(c.nom)}" required></label><label class="wide" for="c4">Description<textarea class="f" id="c4">${esc(c.desc||'')}</textarea></label>
+ <label for="c5">Requis par défaut<select class="f" id="c5">${(S.lists.Requis||[]).map(m=>`<option ${m===c.requis?'selected':''}>${esc(m)}</option>`).join('')}</select></label></div>
+ <div class="bar" style="margin:16px 0 0;justify-content:flex-end">${i>=0?'<button type="button" class="btn d" id="cd">Retirer</button>':''}<button type="button" class="btn" id="cx">Annuler</button><button class="btn p">Enregistrer</button></div></form></div>`;
+ $('#cx').onclick=closeForm;if($('#cd'))$('#cd').onclick=async()=>{S.catalogue.splice(i,1);closeForm();await saveCfg();vParams()};
+ $('#frm').onsubmit=async ev=>{ev.preventDefault();const n={code:$('#c1').value.trim(),module:$('#c2').value,nom:$('#c3').value.trim(),desc:$('#c4').value.trim(),requis:$('#c5').value};if(i>=0)S.catalogue[i]=n;else S.catalogue.push(n);closeForm();await saveCfg();refresh()}}
+
+/* ---------- Import / export ---------- */
+async function saveFile(name,blob){try{const d=await window.claude?.use?.('downloads');if(d){await d.save({filename:name,data:blob});return}}catch(e){if(e?.code&&e.code!=='unavailable'){toast('Téléchargement annulé');return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+function sheetRows(e,rows,cols){return rows.map(r=>Object.fromEntries(cols.map(k=>{let v=rawVal(e,r,k);if(PCT[e]?.includes(k)&&v!=='')v=Math.round(v*1000)/10+' %';if(isISO(v))v=fmtD(v);return[label(e,k),v??'']})))}
+function exportTable(name,e,rows,cols){if(!window.XLSX){toast('Bibliothèque Excel indisponible (hors ligne ?)');return}const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sheetRows(e,rows,cols)),name.slice(0,31)||'Export');
+ saveFile(name.replace(/[^\wÀ-ÿ -]/g,'')+' '+fromDn(TD)+'.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
+function exportAll(){if(!window.XLSX){toast('Bibliothèque Excel indisponible (hors ligne ?)');return}const wb=XLSX.utils.book_new();
+ for(const e in ENT){const cols=['A',...FIELDS(e).map(f=>f.k),...calcKeys(e)];XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sheetRows(e,S.data[e]||[],cols).length?sheetRows(e,S.data[e]||[],cols):[Object.fromEntries(cols.map(k=>[label(e,k),'']))]),e.slice(0,31))}
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(ALERTS.map(a=>({'Niveau':a.lv,'Type':ATYPES[a.t-1],'Référence':a.id,'Objet':a.txt,'Échéance':fmtD(a.due),'Jours restants':a.d}))),'ALERTES');
+ saveFile('Registre AMM '+fromDn(TD)+'.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
+function backupJSON(){const o={app:'amm-registre',version:1,exported:nowStamp(),...cfgObj(),data:Object.fromEntries(Object.entries(S.data).map(([e,a])=>[e,a.map(stripCalc)]))};saveFile('Sauvegarde AMM '+fromDn(TD)+'.json',new Blob([JSON.stringify(o,null,1)],{type:'application/json'}))}
+function readXlsx(buf){const wb=XLSX.read(buf,{type:'array',cellDates:true});const data={};let n=0;
+ for(const e in ENT){const ws=wb.Sheets[e];if(!ws)continue;const rows=XLSX.utils.sheet_to_json(ws,{header:'A',range:5,defval:'',raw:true});const fk=FIELDS(e).map(f=>f.k);const out=[];
+  for(const row of rows){const rec={};for(const k of fk){let v=row[k];if(v instanceof Date){const d=new Date(v.getTime()+12*36e5);v=d.toISOString().slice(0,10)}if(v!==''&&v!=null)rec[k]=typeof v==='string'?v.trim():v}
+   for(const f of FIELDS(e))if(f.t==='date'&&typeof rec[f.k]==='number')rec[f.k]=fromDn(Math.round(rec[f.k])-25569);
+   if(!Object.keys(rec).length)continue;rec.A=row.A&&String(row.A).startsWith(ENT[e].p)?String(row.A):null;out.push(rec)}
+  let mx=0;for(const r of out)if(r.A){const x=parseInt(r.A.replace(ENT[e].p,''));if(x>mx)mx=x}for(const r of out)if(!r.A)r.A=ENT[e].p+String(++mx).padStart(ENT[e].n,'0');
+  data[e]=out;n+=out.length}
+ return{data,n}}
+function vData(){setTitle('Import / export');
+ $('#main').innerHTML=`${mode==='db'&&dbEmpty?banner():''}
+ <div class="g2"><div class="card"><h3>Exporter</h3><p>Le classeur complet (toutes les bases, valeurs calculées et alertes) ou une sauvegarde intégrale réimportable.</p><div class="bar"><button class="btn p" id="xa">Exporter tout en Excel</button><button class="btn" id="xj">Sauvegarde complète (.json)</button></div></div>
+ <div class="card"><h3>Importer</h3><p>Une sauvegarde .json de cette application, ou le classeur <b>AMM_Registre_Management_System</b> (.xlsx, même structure de feuilles). L’import <b>remplace</b> les données actuelles.</p>
+ <label class="btn" for="fi" style="display:inline-flex;align-items:center">Choisir un fichier…</label><input type="file" id="fi" accept=".json,.xlsx,.xlsm" style="position:absolute;left:-9999px"><p id="imsg" class="mute"></p></div></div>
+ ${syncCard()}
+ <div class="card"><h3>Stockage</h3><p>${mode==='db'?'Les données sont enregistrées dans la <b>base partagée</b> de cette page : toute personne à qui vous donnez accès en modification voit et met à jour le même registre.':(syncOn()?'Les données sont enregistrées sur ce téléphone <b>et synchronisées avec Google Sheets</b>. ':'Les données sont enregistrées <b>dans le navigateur de cet appareil</b>. Faites régulièrement une sauvegarde .json ; vider le navigateur efface les données. ')}</p>
+ <div class="bar">${HAS_SEED?'<button class="btn" id="rs">Recharger les données d’origine du classeur</button>':''}${STANDALONE?'<button class="btn" id="cpin">Changer le code PIN</button>':''}<button class="btn d" id="clr">Vider toutes les données</button></div></div>`;
+ $('#xa').onclick=exportAll;$('#xj').onclick=backupJSON;bindSync();
+ $('#fi').onchange=async ev=>{const file=ev.target.files[0];if(!file)return;const msg=$('#imsg');msg.textContent='Lecture…';
+  try{let data,cfg=null,n;if(/\.json$/i.test(file.name)){const o=JSON.parse(await file.text());if(!o.data)throw new Error('fichier non reconnu');data=o.data;cfg={params:o.params,lists:o.lists,catalogue:o.catalogue,phase:o.phase,rates:o.rates};n=Object.values(data).reduce((s,a)=>s+a.length,0)}
+   else{if(!window.XLSX)throw new Error('bibliothèque Excel indisponible');({data,n}=readXlsx(new Uint8Array(await file.arrayBuffer())))}
+   askConfirm(`Remplacer les données actuelles par ${n} enregistrement(s) de « ${file.name} » ?`,async()=>{for(const e in ENT)data[e]=data[e]||[];await bulkReplace(data,cfg,(i,t)=>msg.textContent=`Import… ${i}/${t}`);msg.textContent=`${n} enregistrement(s) importé(s).`;await logJ('IMPORT',file.name,'Autre','Import de '+n+' enregistrement(s)');refresh();if(syncOn()){try{await pushAll();toast('Import envoyé vers Google Sheets')}catch(e){toast('Import local OK – envoi Google Sheets en échec : '+e.message)}}})}
+  catch(err){msg.textContent='Import impossible : '+(err?.message||err)}ev.target.value=''};
+ if($('#cpin'))$('#cpin').onclick=()=>pinScreen('set');
+ if($('#rs'))$('#rs').onclick=()=>askConfirm('Remplacer toutes les données par celles du classeur d’origine (DKT, déc. 2026) ?',async()=>{await bulkReplace(clone(SEED.data),{params:{...clone(SEED.params),utilisateur:S.params.utilisateur},lists:clone(SEED.lists),catalogue:clone(SEED.catalogue),phase:clone(SEED.phase),rates:clone(SEED.rates)},(i,t)=>$('#imsg').textContent=`${i}/${t}`);toast('Données d’origine rechargées');refresh()});
+ $('#clr').onclick=()=>askConfirm('Vider TOUTES les données (les paramètres et listes sont conservés) ? Pensez à exporter une sauvegarde avant.',async()=>{await bulkReplace(Object.fromEntries(Object.keys(ENT).map(e=>[e,[]])),null);toast('Données vidées');refresh()});
+ if($('#seedBtn'))$('#seedBtn').onclick=seedDb}
+function askConfirm(txt,fn){$('#modalRoot').innerHTML=`<div class="modal" id="mdl"><div class="box" style="max-width:520px"><h3>Confirmation</h3><p>${esc(txt)}</p><div class="bar" style="justify-content:flex-end;margin:0"><button class="btn" id="cx">Annuler</button><button class="btn p" id="ok">Confirmer</button></div></div></div>`;$('#cx').onclick=closeForm;$('#ok').onclick=()=>{closeForm();fn()}}
+function banner(){return `<div class="ban"><b>La base partagée est vide.</b> Chargez les données du classeur AMM (demandeurs, produits, 7 dossiers, échanges, questions…) pour commencer. <div class="bar" style="margin:10px 0 0"><button class="btn p" id="seedBtn">Charger les données du classeur</button></div><span id="seedMsg" class="mute"></span></div>`}
+async function seedDb(){const b=$('#seedBtn');b.disabled=true;await bulkReplace(clone(SEED.data),dbCfgLoaded?null:{params:clone(SEED.params),lists:clone(SEED.lists),catalogue:clone(SEED.catalogue),phase:clone(SEED.phase),rates:clone(SEED.rates)},(i,t)=>{const m=$('#seedMsg');if(m)m.textContent=` ${i}/${t}`});toast('Données chargées')}
+
+/* ---------- Aide ---------- */
+function vHelp(){setTitle('Aide');$('#main').innerHTML=`<div class="card" style="max-width:900px">
+<h3>Principes</h3><p>L’application reprend le classeur « AMM Regulatory Management System » : chaque entité (demandeur, laboratoire, fabricant/site, produit, dossier, document, échange, question, paiement, décision, variation, mandat, engagement, étape) a son identifiant unique (APP-001, DOS-0001…) généré automatiquement. Les valeurs en bleu dans les fiches sont calculées (statuts, délais, soldes, niveaux d’alerte) et se mettent à jour seules.</p>
+<p>Le représentant local est un intermédiaire : il ne décide ni n’accepte rien. Les décisions (acceptation, rejet, suspension, approbation) relèvent de l’autorité.</p>
+<h3>Ordre de saisie</h3><p>① Paramètres (devise, taux, seuils, listes, catalogue CTD, responsables) · ② Pays, demandeurs, laboratoires, fabricants · ③ Produits et liens produit ↔ fabricant · ④ Mandats · ⑤ Dossier dans le Registre AMM · ⑥ Depuis la fiche du dossier : « Créer les 8 étapes » et « Générer la checklist CTD », puis ajouter échanges, questions, paiements, engagements · ⑦ Décision officielle dans Décisions / AMM.</p>
+<h3>Règles à ne jamais confondre</h3><p>Réception documentaire ≠ conformité documentaire · Validation interne ≠ acceptation réglementaire · Dépôt ≠ recevabilité ≠ approbation. Les délais des paramètres sont internes et non officiels tant que la réglementation applicable (ABREMA) n’a pas été vérifiée.</p>
+<h3>Historique</h3><p>Ne supprimez pas un échange, un paiement ou une décision : ajoutez une nouvelle ligne (ex. remboursement = montant payé négatif, nature « Remboursement »). Chaque création, modification et suppression est tracée dans le Journal avec le nom d’utilisateur défini dans les paramètres.</p>
+<h3>Paiements</h3><p>Les lignes partageant le même dossier et la même référence de facture forment une facture : le statut (payé, partiel, en retard) se calcule sur l’ensemble. Les montants sont consolidés dans la devise de référence avec les taux des paramètres.</p>
+<h3>Excel</h3><p>« Import / export » permet d’exporter tout le registre en Excel et de réimporter le classeur d’origine (mêmes noms de feuilles, données à partir de la ligne 6).</p></div>`}
+
+/* ---------- Synchronisation Google Sheets (version installable) ---------- */
+const SYNCKEY='amm-registre-sync';const SY={url:'',key:'',last:'',queue:[],err:''};
+try{Object.assign(SY,JSON.parse(localStorage.getItem(SYNCKEY)||'{}'))}catch(e){}
+function saveSync(){try{localStorage.setItem(SYNCKEY,JSON.stringify(SY))}catch(e){}}
+const syncOn=()=>STANDALONE&&mode==='local'&&!!SY.url&&!!SY.key;
+const keysOf=e=>['A',...FIELDS(e).map(f=>f.k)],labelsOf=e=>[label(e,'A'),...FIELDS(e).map(f=>f.l)];
+async function api(body){const r=await fetch(SY.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,key:SY.key}),redirect:'follow'});
+ let j;try{j=await r.json()}catch(e){throw new Error('réponse inattendue – vérifiez l’URL et l’accès « Tout le monde » du déploiement')}if(!j.ok)throw new Error(j.erreur||'erreur du script');return j}
+function syncStatus(){const el=$('#syncInfo');if(!el||!STANDALONE)return;const n=SY.queue.length;
+ el.textContent=`Situation au ${fmtD(fromDn(TD))} · `+(!syncOn()?'non synchronisé':SY.err?'⚠ synchro en échec':n?`${n} envoi(s) en attente`:'synchronisé ✓'+(SY.last?' '+SY.last.slice(11):''))}
+function queueOp(op){if(!syncOn())return;if(op.action==='cfg')SY.queue=SY.queue.filter(x=>x.action!=='cfg');SY.queue.push(op);saveSync();syncStatus();flush()}
+let flushing=false;
+async function flush(){if(flushing||!syncOn()||!SY.queue.length)return true;flushing=true;
+ try{while(SY.queue.length){await api(SY.queue[0]);SY.queue.shift();saveSync()}SY.err='';SY.last=nowStamp();saveSync();return true}
+ catch(e){SY.err=String(e.message||e);saveSync();return false}finally{flushing=false;syncStatus()}}
+function packAll(){return{action:'pushAll',cfg:{...cfgObj(),params:{...S.params,utilisateur:''}},bases:Object.keys(ENT).map(e=>({ent:e,keys:keysOf(e),labels:labelsOf(e),rows:(S.data[e]||[]).map(stripCalc)}))}}
+async function pushAll(){if(!syncOn())throw new Error('synchronisation non configurée');await flush();SY.queue=SY.queue.filter(x=>x.action!=='pushAll');await api(packAll());SY.err='';SY.last=nowStamp();saveSync();syncStatus()}
+async function pullSync(silent){if(!syncOn())return;const ok=await flush();if(!ok){if(!silent)toast('Envoi en attente impossible : '+SY.err);return}
+ try{const j=await api({action:'pull'});const nR=Object.values(j.data||{}).reduce((s,a)=>s+a.length,0);
+  if(!nR&&!j.cfg){const nL=Object.values(S.data).reduce((s,a)=>s+a.length,0);if(nL&&!silent)toast('La base Google est vide : utilisez « Envoyer tout »');SY.last=nowStamp();SY.err='';saveSync();syncStatus();return}
+  const data={};for(const e in ENT)data[e]=(j.data&&j.data[e])||[];for(const e in data)data[e].sort((a,b)=>String(a.A).localeCompare(String(b.A),'fr',{numeric:true}));
+  S.data=data;if(j.cfg){const u=S.params.utilisateur;Object.assign(S,j.cfg);S.params={...SEED.params,...S.params,utilisateur:u}}
+  SY.last=nowStamp();SY.err='';saveSync();saveLocal();refresh();if(!silent)toast(`${nR} enregistrement(s) récupéré(s)`)}
+ catch(e){SY.err=String(e.message||e);saveSync();syncStatus();if(!silent)toast('Synchronisation impossible : '+SY.err)}}
+let lastPull=0;
+function syncStart(){if(!syncOn())return;pullSync(true);lastPull=Date.now();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastPull>120000){lastPull=Date.now();pullSync(true)}});
+ addEventListener('online',()=>flush())}
+function syncCard(){if(!STANDALONE)return '';return `<div class="card"><h3>Synchronisation Google Sheets</h3>
+ <p>Relie ce téléphone au Google Sheets « AMM Registre – Base de synchronisation » : chaque saisie y est envoyée, et les données des autres téléphones sont récupérées à l’ouverture.</p>
+ <form id="syF"><div class="fg"><label for="syU">URL de l’application Web (Apps Script)<input class="f" id="syU" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(SY.url)}"></label>
+ <label for="syK">Clé de synchronisation<input class="f" id="syK" type="password" autocomplete="off" value="${esc(SY.key)}"></label></div>
+ <div class="bar" style="margin:12px 0 0"><button class="btn p">Enregistrer et tester</button><button type="button" class="btn" id="syPull" ${syncOn()?'':'disabled'}>Récupérer depuis Google Sheets</button><button type="button" class="btn" id="syPush" ${syncOn()?'':'disabled'}>Envoyer tout vers Google Sheets</button>${SY.url?'<button type="button" class="btn d" id="syOff">Déconnecter</button>':''}</div></form>
+ <p class="mute" id="syMsg" style="font-size:13.5px">${syncOn()?`Dernière synchronisation : ${esc(SY.last||'—')} · ${SY.queue.length} envoi(s) en attente${SY.err?' · <b style="color:var(--red)">'+esc(SY.err)+'</b>':''}`:'Non configurée.'}</p></div>`}
+function bindSync(){if(!$('#syF'))return;const msg=$('#syMsg');
+ $('#syF').onsubmit=async ev=>{ev.preventDefault();SY.url=$('#syU').value.trim();SY.key=$('#syK').value.trim();SY.err='';saveSync();msg.textContent='Test de connexion…';
+  try{const j=await api({action:'ping'});msg.textContent=`Connecté à « ${j.nom} ». Récupération…`;await pullSync(false);vData()}catch(e){SY.err=e.message;saveSync();msg.textContent='Échec : '+e.message;syncStatus()}};
+ if($('#syPull'))$('#syPull').onclick=()=>askConfirm('Remplacer les données de ce téléphone par celles du Google Sheets ?',async()=>{await pullSync(false);vData()});
+ if($('#syPush'))$('#syPush').onclick=()=>askConfirm('Remplacer le contenu du Google Sheets par les données de ce téléphone ?',async()=>{msg.textContent='Envoi…';try{await pushAll();toast('Google Sheets mis à jour');vData()}catch(e){msg.textContent='Échec : '+e.message}});
+ if($('#syOff'))$('#syOff').onclick=()=>{SY.url='';SY.key='';SY.queue=[];SY.err='';saveSync();syncStatus();vData()}}
+
+/* ---------- Verrou PIN (version installable) ---------- */
+const PINKEY='amm-registre-pin';let hiddenAt=0;
+async function hashPin(p){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('amm-registre|'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'x'+btoa(p)}}
+function getPin(){try{return localStorage.getItem(PINKEY)}catch(e){return null}}
+function pinInit(){pinScreen(getPin()?'unlock':'set');document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>5*60*1000&&getPin()&&!document.getElementById('pinOv'))pinScreen('unlock')})}
+function pinScreen(kind){const old=document.getElementById('pinOv');if(old)old.remove();const ov=document.createElement('div');ov.id='pinOv';
+ ov.style.cssText='position:fixed;inset:0;z-index:100;background:#0a2540;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px';
+ const set=kind==='set';const canCancel=set&&!!getPin();
+ ov.innerHTML=`<form id="pinF" style="width:100%;max-width:340px;text-align:center"><div style="font-size:34px;font-weight:300;line-height:1.1">AMM Registre</div><p style="color:#8fd3ff;margin:6px 0 22px">${esc(S.params.repLocal||'Gestion réglementaire')}</p>
+ <p id="pinMsg" style="margin:0 0 10px">${set?'Choisissez un code PIN (4 à 8 chiffres) pour protéger l’application sur ce téléphone':'Entrez votre code PIN'}</p>
+ <input id="pin1" class="f" type="password" inputmode="numeric" autocomplete="off" maxlength="8" pattern="[0-9]*" style="text-align:center;font-size:24px;letter-spacing:8px;background:#12355a;color:#fff;border-color:#1f4266" aria-label="Code PIN">
+ ${set?'<input id="pin2" class="f" type="password" inputmode="numeric" autocomplete="off" maxlength="8" pattern="[0-9]*" placeholder="Confirmer" style="margin-top:10px;text-align:center;font-size:24px;letter-spacing:8px;background:#12355a;color:#fff;border-color:#1f4266" aria-label="Confirmer le code PIN">':''}
+ <button class="btn" style="width:100%;margin-top:14px;background:#8fd3ff;color:#0a2540;border:0;font-weight:600">${set?'Enregistrer le PIN':'Déverrouiller'}</button>
+ ${canCancel?'<button type="button" id="pinCx" class="btn" style="width:100%;margin-top:8px;background:transparent;color:#fff;border-color:#1f4266">Annuler</button>':''}
+ ${!set?'<button type="button" id="pinLost" style="margin-top:18px;background:none;border:0;color:#8fd3ff;text-decoration:underline;cursor:pointer;min-height:44px">Code PIN oublié ?</button>':''}</form>`;
+ document.body.append(ov);const i1=ov.querySelector('#pin1');setTimeout(()=>i1.focus(),50);const msg=ov.querySelector('#pinMsg');
+ if(canCancel)ov.querySelector('#pinCx').onclick=()=>ov.remove();
+ if(!set)ov.querySelector('#pinLost').onclick=()=>{msg.innerHTML='Le PIN ne peut pas être récupéré. Pour le réinitialiser, il faut <b>effacer toutes les données</b> de l’application sur ce téléphone (vous pourrez ensuite réimporter une sauvegarde .json ou le classeur).<br><button type="button" id="pinWipe" class="btn d" style="margin-top:10px;background:#fff">Effacer les données et réinitialiser</button>';ov.querySelector('#pinWipe').onclick=()=>{try{localStorage.removeItem(PINKEY);localStorage.removeItem(LSKEY)}catch(e){}location.reload()}};
+ ov.querySelector('#pinF').onsubmit=async ev=>{ev.preventDefault();const a=i1.value.trim();
+  if(!/^\d{4,8}$/.test(a)){msg.textContent='Le PIN doit comporter 4 à 8 chiffres.';return}
+  if(set){if(ov.querySelector('#pin2').value.trim()!==a){msg.textContent='Les deux codes ne correspondent pas.';return}try{localStorage.setItem(PINKEY,await hashPin(a))}catch(e){}ov.remove();toast('Code PIN enregistré')}
+  else{if(await hashPin(a)===getPin())ov.remove();else{msg.textContent='Code incorrect.';i1.value='';i1.focus()}}}}
+
+/* ---------- Démarrage ---------- */
+document.addEventListener('click',ev=>{const a=ev.target.closest('a[data-k]');if(a){ev.preventDefault();go(a.dataset.k)}});
+$('#burger').onclick=()=>$('#side').classList.toggle('open');
+addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#mdl'))closeForm()});
+addEventListener('hashchange',()=>{const before=JSON.stringify([view.name,view.ent,view.id]);fromHash();if(JSON.stringify([view.name,view.ent,view.id])!==before)render()});
+fromHash();
+initLocal();
+if(!STANDALONE)initDb();else{pinInit();syncStart();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
+function snapHot(){try{window.claude?.hot?.snapshot?.(()=>({name:view.name,ent:view.ent,id:view.id}))}catch(e){}}
+try{const hot=window.claude?.hot;if(hot?.ready)hot.ready(d=>{if(d&&d.name){view.name=d.name;view.ent=d.ent;view.id=d.id;render()}})}catch(e){}
+}
+</script>
+</body>
+</html>
