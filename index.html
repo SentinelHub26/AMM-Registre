@@ -689,7 +689,7 @@ async function pullSync(silent){if(!syncOn())return;const ok=await flush();if(!o
   SY.last=nowStamp();SY.err='';saveSync();saveLocal();refresh();if(!silent)toast(`${nR} enregistrement(s) récupéré(s)`)}
  catch(e){SY.err=String(e.message||e);saveSync();syncStatus();if(!silent)toast('Synchronisation impossible : '+SY.err)}}
 let lastPull=0;
-function syncStart(){if(!syncOn())return;pullSync(true);lastPull=Date.now();
+function syncStart(){if(!syncOn())return;pullSync(!BOOT_CONNECT).then(()=>{if(BOOT_CONNECT)toast('Appareil connecté au registre partagé')});lastPull=Date.now();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastPull>120000){lastPull=Date.now();pullSync(true)}});
  addEventListener('online',()=>flush())}
 function syncCard(){if(!STANDALONE)return '';return `<div class="card"><h3>Synchronisation Google Sheets</h3>
@@ -697,13 +697,50 @@ function syncCard(){if(!STANDALONE)return '';return `<div class="card"><h3>Synch
  <form id="syF"><div class="fg"><label for="syU">URL de l’application Web (Apps Script)<input class="f" id="syU" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(SY.url)}"></label>
  <label for="syK">Clé de synchronisation<input class="f" id="syK" type="password" autocomplete="off" value="${esc(SY.key)}"></label></div>
  <div class="bar" style="margin:12px 0 0"><button class="btn p">Enregistrer et tester</button><button type="button" class="btn" id="syPull" ${syncOn()?'':'disabled'}>Récupérer depuis Google Sheets</button><button type="button" class="btn" id="syPush" ${syncOn()?'':'disabled'}>Envoyer tout vers Google Sheets</button>${SY.url?'<button type="button" class="btn d" id="syOff">Déconnecter</button>':''}</div></form>
+ <div class="bar" style="margin:12px 0 0"><button type="button" class="btn p" id="syQR" ${syncOn()?'':'disabled'}>QR code d’installation (autre appareil)</button><button type="button" class="btn" id="syScan">Scanner un QR code de connexion</button></div>
  <p class="mute" id="syMsg" style="font-size:13.5px">${syncOn()?`Dernière synchronisation : ${esc(SY.last||'—')} · ${SY.queue.length} envoi(s) en attente${SY.err?' · <b style="color:var(--red)">'+esc(SY.err)+'</b>':''}`:'Non configurée.'}</p></div>`}
 function bindSync(){if(!$('#syF'))return;const msg=$('#syMsg');
  $('#syF').onsubmit=async ev=>{ev.preventDefault();SY.url=$('#syU').value.trim();SY.key=$('#syK').value.trim();SY.err='';saveSync();msg.textContent='Test de connexion…';
   try{const j=await api({action:'ping'});msg.textContent=`Connecté à « ${j.nom} ». Récupération…`;await pullSync(false);vData()}catch(e){SY.err=e.message;saveSync();msg.textContent='Échec : '+e.message;syncStatus()}};
  if($('#syPull'))$('#syPull').onclick=()=>askConfirm('Remplacer les données de ce téléphone par celles du Google Sheets ?',async()=>{await pullSync(false);vData()});
  if($('#syPush'))$('#syPush').onclick=()=>askConfirm('Remplacer le contenu du Google Sheets par les données de ce téléphone ?',async()=>{msg.textContent='Envoi…';try{await pushAll();toast('Google Sheets mis à jour');vData()}catch(e){msg.textContent='Échec : '+e.message}});
+ $('#syQR').onclick=showQR;$('#syScan').onclick=scanQR;
  if($('#syOff'))$('#syOff').onclick=()=>{SY.url='';SY.key='';SY.queue=[];SY.err='';saveSync();syncStatus();vData()}}
+
+/* ---------- QR code d'installation / connexion ---------- */
+const b64e=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64d=t=>decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/'))));
+function appBase(){return location.origin+location.pathname.replace(/index\.html$/,'')}
+function connectLink(withKey){return appBase()+(withKey&&syncOn()?'#connect='+b64e(JSON.stringify({u:SY.url,k:SY.key})):'')}
+function applyConnect(txt){const m=String(txt||'').match(/#connect=([A-Za-z0-9_-]+)/);if(!m)return false;
+ try{const o=JSON.parse(b64d(m[1]));if(!/^https:\/\/script\.google\.com\//.test(o.u)||!o.k)return false;SY.url=o.u;SY.key=o.k;SY.err='';SY.queue=[];saveSync();return true}catch(e){return false}}
+function loadScript(src){return new Promise((ok,ko)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=ko;document.head.append(sc)})}
+async function showQR(){if(!syncOn()){toast('Configurez d’abord la synchronisation Google Sheets');return}
+ try{await loadScript('qrcode.js')}catch(e){toast('Générateur de QR code indisponible');return}
+ const draw=withKey=>{const q=qrcode(0,'M');q.addData(connectLink(withKey));q.make();return q.createSvgTag({cellSize:5,margin:4,scalable:true})};
+ $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><div class="box" style="max-width:460px;text-align:center"><h3>Installer sur un autre appareil</h3>
+ <div id="qrBox" style="background:#fff;border-radius:12px;padding:8px;max-width:320px;margin:0 auto">${draw(true)}</div>
+ <label style="display:flex;gap:8px;align-items:center;justify-content:center;margin:12px 0;font-size:14px"><input type="checkbox" id="qrKey" checked style="width:20px;height:20px"> Inclure la connexion aux données</label>
+ <ol style="text-align:left;font-size:14px;padding-left:20px;margin:8px 0"><li>Sur le nouvel appareil, scannez ce code avec l’appareil photo.</li><li>La page s’ouvre et récupère les données du Google Sheets.</li><li>Installez-la : Android → Chrome ⋮ « Installer l’application » ; iPhone → Safari, Partager « Sur l’écran d’accueil ».</li><li>Choisissez le code PIN de cet appareil.</li></ol>
+ <p class="mute" style="font-size:12.5px;text-align:left">⚠ Ce QR code contient la clé de synchronisation : toute personne qui le scanne accède au registre. Ne le montrez qu’aux personnes autorisées. Pour révoquer les anciens QR codes, changez la clé dans le script puis sur vos appareils.</p>
+ <div class="bar" style="justify-content:center;margin:10px 0 0"><button class="btn" id="qrCopy">Copier le lien</button><button class="btn p" id="cx">Fermer</button></div></div></div>`;
+ $('#cx').onclick=closeForm;$('#qrKey').onchange=e=>{$('#qrBox').innerHTML=draw(e.target.checked)};
+ $('#qrCopy').onclick=async()=>{try{await navigator.clipboard.writeText(connectLink($('#qrKey').checked));toast('Lien copié')}catch(e){toast('Copie impossible')}}}
+let scanStream=null;
+function stopScan(){if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}}
+async function scanQR(){try{await loadScript('jsQR.js')}catch(e){toast('Lecteur de QR code indisponible');return}
+ $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><div class="box" style="max-width:460px;text-align:center"><h3>Scanner le QR code de connexion</h3>
+ <video id="qrV" playsinline muted style="width:100%;border-radius:12px;background:#000"></video><canvas id="qrC" hidden></canvas>
+ <p class="mute" id="qrM">Visez le QR code affiché sur l’autre appareil (Import / export → QR code d’installation).</p>
+ <div class="bar" style="justify-content:center;margin:0"><button class="btn" id="cx">Annuler</button></div></div></div>`;
+ $('#cx').onclick=()=>{stopScan();closeForm()};
+ try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch(e){$('#qrM').textContent='Accès à la caméra refusé ou impossible. Scannez plutôt le code avec l’appareil photo du téléphone.';return}
+ const v=$('#qrV'),c=$('#qrC'),ctx=c.getContext('2d',{willReadFrequently:true});v.srcObject=scanStream;await v.play().catch(()=>{});
+ const tick=async()=>{if(!scanStream)return;if(v.readyState>=2){c.width=v.videoWidth;c.height=v.videoHeight;ctx.drawImage(v,0,0);const code=jsQR(ctx.getImageData(0,0,c.width,c.height).data,c.width,c.height);
+   if(code&&code.data){if(applyConnect(code.data)){stopScan();closeForm();toast('Appareil connecté – récupération des données…');await pullSync(false);if(view.name==='donnees')vData();return}else $('#qrM').textContent='Ce QR code n’est pas un code de connexion AMM Registre.'}}
+  requestAnimationFrame(tick)};tick()}
+const BOOT_CONNECT=STANDALONE&&applyConnect(location.hash);
+if(BOOT_CONNECT){try{history.replaceState(null,'',location.pathname)}catch(e){}}
 
 /* ---------- Verrou PIN (version installable) ---------- */
 const PINKEY='amm-registre-pin';let hiddenAt=0;
@@ -731,7 +768,7 @@ function pinScreen(kind){const old=document.getElementById('pinOv');if(old)old.r
 /* ---------- Démarrage ---------- */
 document.addEventListener('click',ev=>{const a=ev.target.closest('a[data-k]');if(a){ev.preventDefault();go(a.dataset.k)}});
 $('#burger').onclick=()=>$('#side').classList.toggle('open');
-addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#mdl'))closeForm()});
+addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#mdl')){stopScan();closeForm()}});
 addEventListener('hashchange',()=>{const before=JSON.stringify([view.name,view.ent,view.id]);fromHash();if(JSON.stringify([view.name,view.ent,view.id])!==before)render()});
 fromHash();
 initLocal();
