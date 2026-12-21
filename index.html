@@ -457,7 +457,7 @@ function vDash(){setTitle('Tableau de bord');const P=S.params,f=view.dash;
  const ph=k=>R.filter(r=>r.__c.AF===k).length;
  const app=ph('Approuvé'),ref=ph('Refusé');
  const fees=R.reduce((s,r)=>s+r.__c.Y,0),paid=R.reduce((s,r)=>s+r.__c.AA,0);
- const comp=R.filter(r=>r.__c.R!=='');const avg=comp.length?comp.reduce((s,r)=>s+r.__c.R,0)/comp.length:null;
+ const comp=R.filter(r=>r.__c.R!=='');const avg=comp.length?comp.reduce((s,r)=>s+r.__c.R,0)/comp.length:0;const noCk=R.length-comp.length;
  const qOpen=(S.data.QUERIES||[]).filter(q=>q.__c.S==='Oui'&&(!f.dem||q.__c.C===f.dem)).length;
  const late=R.filter(r=>r.__c.AO==='Oui').length;const red=ALERTS.filter(a=>a.lv==='Rouge').length;
  const opt=(arr,val,l)=>`<option value="">${l} : tous</option>`+[...new Set(arr.filter(Boolean))].sort().map(x=>`<option ${String(x)===val?'selected':''}>${esc(x)}</option>`).join('');
@@ -474,7 +474,7 @@ function vDash(){setTitle('Tableau de bord');const P=S.params,f=view.dash;
  <section class="hero"><div><h2>${R.length} dossier${R.length>1?'s':''} AMM suivis, dont ${R.filter(r=>r.__c.AG==='Oui').length} actifs${late?` et ${late} en retard`:''}</h2>
  <p>${esc(P.repLocal)} · ${esc(P.pays)} · ${esc(P.autorite)}</p>
  <p style="margin-top:10px;font-size:13px">Le représentant local est un intermédiaire et coordinateur : les décisions relèvent de l’autorité.</p></div>
- <div class="nums"><div><b class="${red?'pk':''}">${ALERTS.length}</b><span>alertes (${red} en rouge)</span></div><div><b>${qOpen}</b><span>questions ouvertes</span></div><div><b>${fmtN(fees-paid)}</b><span>restant à payer (${esc(P.devRef)})</span></div><div><b>${avg==null?'–':Math.round(avg*100)+' %'}</b><span>complétude documentaire moyenne</span></div></div></section>
+ <div class="nums"><div><b class="${red?'pk':''}">${ALERTS.length}</b><span>alertes (${red} en rouge)</span></div><div><b>${qOpen}</b><span>questions ouvertes</span></div><div><b>${fmtN(fees-paid)}</b><span>restant à payer (${esc(P.devRef)})</span></div><div><b>${Math.round(avg*100)} %</b><span>complétude documentaire moyenne${comp.length?` (${comp.length} dossier${comp.length>1?'s':''} avec checklist)`:''}${noCk?`<br><span style="color:#ffb454">${noCk} dossier${noCk>1?'s':''} sans checklist</span>`:''}</span>${noCk?'<button class="btn s w" id="genAllCk" style="margin-top:8px;background:#8fd3ff;color:#0a2540;border:0">Créer les checklists</button>':''}</div></div></section>
  <div class="bar noprint"><select class="f" id="fDem" aria-label="Demandeur">${opt(all.map(r=>r.__c.D),f.dem,'Demandeur')}</select><select class="f" id="fStat" aria-label="Statut">${opt(all.map(r=>r.AE),f.stat,'Statut')}</select><select class="f" id="fCat" aria-label="Catégorie">${opt(all.map(r=>r.__c.L),f.cat,'Catégorie')}</select><select class="f" id="fAn" aria-label="Année">${opt(all.map(r=>String(r.__c.AU)),f.an,'Année')}</select></div>
  <div class="kpis">
  ${[['Demandeurs actifs',(S.data.DEMANDEURS||[]).filter(r=>r.L==='Actif').length],['Fabricants (sites)',(S.data.FABRICANTS||[]).length],['Produits enregistrés',(S.data.PRODUITS||[]).length],['Dossiers (filtrés)',R.length,'hot'],['En préparation',ph('Préparation')],['Déposés',ph('Déposé')],['En évaluation',ph('Évaluation')],['En attente de compléments',ph('Compléments')],['Approuvés',app],['Refusés',ref],['Clôturés',ph('Clôturé')],['En retard',late,late?'al':''],['AMM proches expiration',ALERTS.filter(a=>a.t===9).length],['Renouvellements à préparer',ALERTS.filter(a=>a.t===10).length],['Frais totaux ('+P.devRef+')',fmtN(fees)],['Montant payé ('+P.devRef+')',fmtN(paid)],["Taux d'approbation",app+ref?Math.round(app/(app+ref)*100)+' %':'–']].map(([l,v,c])=>`<div class="kpi ${c||''}"><b>${v}</b><span>${esc(l)}</span></div>`).join('')}
@@ -486,6 +486,7 @@ function vDash(){setTitle('Tableau de bord');const P=S.params,f=view.dash;
  <div class="card"><h3>Dossiers par fabricant</h3>${hb(byFab,Math.max(1,...Object.values(byFab)),true)}</div>
  </div>`;
  for(const[id,k]of[['fDem','dem'],['fStat','stat'],['fCat','cat'],['fAn','an']])$('#'+id).onchange=e=>{view.dash[k]=e.target.value;vDash()};
+ if($('#genAllCk'))$('#genAllCk').onclick=()=>{const miss=(S.data.REGISTRE_AMM||[]).filter(r=>!(S.data.CHECKLIST_DOCS||[]).some(x=>x.B===r.A));askConfirm(`Créer la checklist CTD (${S.catalogue.length} documents, statut « Non reçu ») pour ${miss.length} dossier(s) qui n’en ont pas ? Vous cocherez ensuite les documents reçus et conformes dans chaque dossier.`,()=>genAllChecklists(miss))};
  if($('#seedBtn'))$('#seedBtn').onclick=seedDb;if($('#wScan'))$('#wScan').onclick=scanQR;if($('#wKey'))$('#wKey').onclick=()=>pinScreen('key');if($('#instCard'))$('#instCard').onclick=doInstall;bindWho();bindRows();
 }
 
@@ -582,6 +583,16 @@ function vDetail(){const e=view.ent,m=ENT[e],r=IDX[e]?.[view.id];
  document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>runFix(FX[+b.dataset.fx]));
  if($('#genWf'))$('#genWf').onclick=()=>genWorkflow(r);if($('#genCk'))$('#genCk').onclick=()=>genChecklist(r);
  bindRows()}
+async function genAllChecklists(list){if(roGuard())return;let n=0;const add=[];
+ for(const r of list){const have=new Set((S.data.CHECKLIST_DOCS||[]).filter(x=>x.B===r.A).map(x=>x.D));
+  for(const c of S.catalogue)if(!have.has(c.code)){const rec={A:nextId('CHECKLIST_DOCS'),B:r.A,D:c.code,H:c.requis==='Oui'?'Oui':c.requis||'À confirmer',I:'Non',P:'Non reçu'};(S.data.CHECKLIST_DOCS=S.data.CHECKLIST_DOCS||[]).push(rec);add.push(rec);n++}}
+ if(!n){toast('Toutes les checklists existent déjà');return}
+ toast(`Création de ${n} lignes de checklist…`);
+ try{if(mode==='db'){for(const rec of add)await db.doc(docId('CHECKLIST_DOCS',rec.A)).set({ent:'CHECKLIST_DOCS',d:JSON.stringify(rec)})}
+  else{saveLocal();if(syncOn()){await pushAll()}}
+  await logJ('CHECKLIST_DOCS',list.map(r=>r.A).join(', ').slice(0,80),'Création',`${n} documents de checklist créés pour ${list.length} dossier(s)`);
+  toast(`${n} documents de checklist créés pour ${list.length} dossier(s)`);refresh()}
+ catch(e){toast('Création partielle : '+(e.message||e));refresh()}}
 async function genWorkflow(r){if(roGuard())return;const have=new Set((S.data.WORKFLOW||[]).filter(x=>x.B===r.A).map(x=>x.D));let n=0;
  for(const s of S.lists.Etapes||[])if(!have.has(s)){const rec={A:nextId('WORKFLOW'),B:r.A,D:s,I:'À faire'};(S.data.WORKFLOW=S.data.WORKFLOW||[]).push(rec);await putRec('WORKFLOW',rec);n++}
  if(n)await logJ('WORKFLOW',r.A,'Création',n+' étape(s) créée(s)');toast(n?n+' étape(s) créée(s)':'Les 8 étapes existent déjà');refresh()}
