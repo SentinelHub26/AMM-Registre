@@ -812,7 +812,11 @@ if(BOOT_CONNECT){try{history.replaceState(null,'',location.pathname)}catch(e){}}
 const PINKEY='amm-registre-pin';let hiddenAt=0;
 async function hashPin(p){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('amm-registre|'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'x'+btoa(p)}}
 function getPin(){try{return localStorage.getItem(PINKEY)}catch(e){return null}}
-function logout(){if(!getPin()){toast('Aucun code d’accès défini');return}closeForm();try{stopScan()}catch(e){}$('#side').classList.remove('open');view.name='dashboard';try{history.replaceState(null,'',location.pathname)}catch(e){}render();pinScreen('unlock');toast('Session fermée')}
+function logout(){if(!getPin()){toast('Aucun code d’accès défini');return}
+ $('#side').classList.remove('open');
+ $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><div class="box" style="max-width:440px" role="alertdialog" aria-labelledby="lgT"><h3 id="lgT">Se déconnecter ?</h3><p>L’application sera verrouillée et votre code d’accès DKT vous sera demandé pour revenir. Vos données restent enregistrées sur cet appareil.</p>${SY.queue&&SY.queue.length?`<p class="miss-note">⚠ ${SY.queue.length} modification(s) pas encore envoyée(s) vers Google Sheets : elles partiront à la prochaine connexion.</p>`:''}<div class="bar" style="justify-content:flex-end;margin:0"><button class="btn" id="cx">Annuler</button><button class="btn d" id="lgOk">Se déconnecter</button></div></div></div>`;
+ $('#cx').onclick=closeForm;$('#mdl').onclick=ev=>{if(ev.target.id==='mdl')closeForm()};$('#lgOk').onclick=doLogout;setTimeout(()=>$('#cx').focus(),30)}
+function doLogout(){closeForm();try{stopScan()}catch(e){}$('#side').classList.remove('open');view.name='dashboard';try{history.replaceState(null,'',location.pathname)}catch(e){}render();pinScreen('unlock');toast('Session fermée')}
 function pinInit(){pinScreen(getPin()?'unlock':'set');document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>5*60*1000&&getPin()&&!document.getElementById('pinOv'))pinScreen('unlock')})}
 function pinScreen(kind){const old=document.getElementById('pinOv');if(old)old.remove();const ov=document.createElement('div');ov.id='pinOv';
  ov.style.cssText='position:fixed;inset:0;z-index:100;background:#0a2540;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px';
