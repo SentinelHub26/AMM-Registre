@@ -13,6 +13,10 @@
  *  - CLE_ADMIN    : administrateur – consulte ET modifie (ajout, modification, suppression, import)
  *  - CLE_LECTURE  : autres utilisateurs – consultation uniquement ; toute modification est refusée ici
  * La clé saisie dans l'application (Import / export > Synchronisation) détermine le rôle de l'appareil.
+ *
+ * CODES PERSONNELS DES RESPONSABLES : l'administrateur les crée et les révoque depuis l'application
+ * (Administration > Accès des responsables). Ils sont stockés chiffrés (empreinte SHA-256) dans l'onglet
+ * ACCES de ce classeur et ne donnent QUE la consultation.
  */
 const CLE_ADMIN   = 'ADMIN-CHANGEZ-MOI';
 const CLE_LECTURE = 'LECTURE-CHANGEZ-MOI';
@@ -31,7 +35,9 @@ function doPost(e) {
 
 function traiter_(p) {
   const cle = String(p.key || '');
-  const role = cle === CLE_ADMIN ? 'admin' : (cle === CLE_LECTURE ? 'lecteur' : '');
+  let role = cle === CLE_ADMIN ? 'admin' : (cle === CLE_LECTURE ? 'lecteur' : '');
+  let nom = '';
+  if (!role && cle) { const u = trouverResponsable_(cle); if (u) { role = 'lecteur'; nom = u.nom; } }
   if (!role) return sortie_({ ok: false, erreur: 'Clé de synchronisation invalide' });
   if (role !== 'admin' && p.action !== 'ping' && p.action !== 'pull')
     return sortie_({ ok: false, role: role, erreur: 'Accès en consultation : seul l’administrateur peut modifier la base' });
@@ -41,7 +47,7 @@ function traiter_(p) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     switch (p.action) {
       case 'ping':
-        return sortie_({ ok: true, role: role, nom: ss.getName(), maj: majGlobale_(), cleLecture: role === 'admin' ? CLE_LECTURE : undefined });
+        return sortie_({ ok: true, role: role, nom: ss.getName(), utilisateur: nom, maj: majGlobale_(), cleLecture: role === 'admin' ? CLE_LECTURE : undefined });
       case 'pull':
         return sortie_({ ok: true, role: role, cfg: lireConfig_(ss), data: lireTout_(ss), maj: majGlobale_() });
       case 'upsert':
@@ -57,6 +63,19 @@ function traiter_(p) {
         if (p.cfg) ecrireConfig_(ss, p.cfg);
         (p.bases || []).forEach(function (b) { ecrireLignes_(ss, b.ent, b.keys, b.labels, b.rows, true); });
         return sortie_({ ok: true, maj: toucher_() });
+      case 'users_list':
+        return sortie_({ ok: true, users: listeResponsables_() });
+      case 'users_add':
+        return sortie_({ ok: true, user: ajouterResponsable_(p.nom, p.fonction, p.code) });
+      case 'users_revoke':
+        majResponsable_(p.id, { actif: 'Non' });
+        return sortie_({ ok: true });
+      case 'users_reactivate':
+        majResponsable_(p.id, { actif: 'Oui' });
+        return sortie_({ ok: true });
+      case 'users_reset':
+        majResponsable_(p.id, { code: p.code });
+        return sortie_({ ok: true });
       default:
         return sortie_({ ok: false, erreur: 'Action inconnue' });
     }
@@ -183,6 +202,64 @@ function lireConfig_(ss) {
   if (!sh || sh.getLastRow() < 2) return null;
   const txt = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(function (r) { return r[0]; }).join('');
   try { return JSON.parse(txt); } catch (e) { return null; }
+}
+
+/* ---------- Codes personnels des Responsables (consultation seule) ---------- */
+const ACCES_ENTETE = ['ID', 'Nom', 'Fonction', 'Empreinte du code', 'Actif', 'Créé le', 'Dernier accès'];
+function empreinte_(code) {
+  const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'amm-acces|' + code, Utilities.Charset.UTF_8);
+  return b.map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join('');
+}
+function feuilleAcces_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('ACCES');
+  if (!sh) {
+    sh = ss.insertSheet('ACCES');
+    sh.getRange(1, 1, 1, ACCES_ENTETE.length).setValues([ACCES_ENTETE]).setFontWeight('bold').setBackground('#0a2540').setFontColor('#ffffff');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function lignesAcces_() {
+  const sh = feuilleAcces_();
+  if (sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, ACCES_ENTETE.length).getValues().map(function (r, i) {
+    return { ligne: i + 2, id: String(r[0]), nom: String(r[1]), fonction: String(r[2]), hash: String(r[3]), actif: String(r[4]),
+      cree: r[5] instanceof Date ? r[5].toISOString() : String(r[5] || ''), vu: r[6] instanceof Date ? r[6].toISOString() : String(r[6] || '') };
+  });
+}
+function listeResponsables_() {
+  return lignesAcces_().map(function (u) { return { id: u.id, nom: u.nom, fonction: u.fonction, actif: u.actif, cree: u.cree, vu: u.vu }; });
+}
+function trouverResponsable_(code) {
+  const h = empreinte_(code);
+  const u = lignesAcces_().filter(function (x) { return x.hash === h && x.actif === 'Oui'; })[0];
+  if (u) feuilleAcces_().getRange(u.ligne, 7).setValue(new Date());
+  return u || null;
+}
+function ajouterResponsable_(nom, fonction, code) {
+  nom = String(nom || '').trim(); code = String(code || '').trim();
+  if (!nom) throw new Error('Nom du responsable manquant');
+  if (code.length < 6) throw new Error('Le code doit comporter au moins 6 caractères');
+  if (code === CLE_ADMIN || code === CLE_LECTURE) throw new Error('Ce code est déjà utilisé comme clé du script');
+  const h = empreinte_(code);
+  const lignes = lignesAcces_();
+  if (lignes.some(function (x) { return x.hash === h; })) throw new Error('Ce code est déjà attribué à un autre responsable');
+  const n = lignes.reduce(function (m, x) { const k = parseInt(String(x.id).replace('RSP-', ''), 10); return isNaN(k) ? m : Math.max(m, k); }, 0) + 1;
+  const id = 'RSP-' + ('00' + n).slice(-3);
+  feuilleAcces_().appendRow([id, nom, String(fonction || ''), h, 'Oui', new Date(), '']);
+  return { id: id, nom: nom, fonction: String(fonction || ''), actif: 'Oui' };
+}
+function majResponsable_(id, champs) {
+  const u = lignesAcces_().filter(function (x) { return x.id === String(id); })[0];
+  if (!u) throw new Error('Responsable introuvable');
+  const sh = feuilleAcces_();
+  if (champs.actif) sh.getRange(u.ligne, 5).setValue(champs.actif);
+  if (champs.code) {
+    const h = empreinte_(String(champs.code).trim());
+    if (lignesAcces_().some(function (x) { return x.hash === h && x.id !== u.id; })) throw new Error('Ce code est déjà attribué');
+    sh.getRange(u.ligne, 4).setValue(h); sh.getRange(u.ligne, 5).setValue('Oui');
+  }
 }
 
 /** À lancer une fois depuis l'éditeur (bouton Exécuter) pour autoriser le script. */

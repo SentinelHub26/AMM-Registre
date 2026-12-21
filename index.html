@@ -421,7 +421,7 @@ async function initDb(){
 const NAV=[['Pilotage',[['dashboard','Tableau de bord'],['alertes','Alertes & échéances'],['controles','Contrôles qualité'],['rapports','Rapports'],['portefeuille','Portefeuille par demandeur']]],
  ['Dossiers',['REGISTRE_AMM',...CHILD_ORDER].map(e=>['e:'+e,ENT[e].l])],
  ['Référentiels',['DEMANDEURS','LABORATOIRES','FABRICANTS','PRODUITS','MANDATS','PAYS','LIENS_DEM_LABO','LIENS_PROD_FAB'].map(e=>['e:'+e,ENT[e].l])],
- ['Administration',[['parametres','Paramètres & listes'],['e:JOURNAL','Journal'],['donnees','Import / export'],['aide','Aide']]]];
+ ['Administration',[['parametres','Paramètres & listes'],['acces','Accès des responsables'],['e:JOURNAL','Journal'],['donnees','Import / export'],['aide','Aide']]]];
 function renderNav(){const cur=view.name==='entity'||view.name==='detail'?'e:'+view.ent:view.name;const nA=ALERTS.length,nR=ALERTS.filter(a=>a.lv==='Rouge').length;
  const GC={'Pilotage':['g1','#8fd3ff'],'Dossiers':['g2','#ffb454'],'Référentiels':['g3','#6fdc9f'],'Administration':['g4','#c4a7ff']};let curC='#8fd3ff',curG='Pilotage';
  $('#navlinks').innerHTML=NAV.map(([g,items])=>`<div class="${GC[g][0]}"><h4>${g}</h4>`+items.map(([k,l])=>{if(cur===k||(cur==='e:'+k)){curC=GC[g][1];curG=g}let b='';if(k==='alertes'&&nA)b=`<i class="${nR?'r':''}">${nA}</i>`;else if(k.startsWith('e:')&&k!=='e:JOURNAL')b=`<i>${(S.data[k.slice(2)]||[]).length}</i>`;return `<a href="#${k.replace('e:','').replace(/_/g,'-')}" data-k="${k}" class="${cur===k?'on':''}"><span class="dot"></span><span class="lb">${esc(l)}</span>${b}</a>`}).join('')+'</div>').join('');
@@ -430,7 +430,7 @@ function renderNav(){const cur=view.name==='entity'||view.name==='detail'?'e:'+v
 function go(k,id){view.q='';view.f='';view.sort=null;if(k.startsWith('e:')){view.name='entity';view.ent=k.slice(2)}else view.name=k;if(id){view.name='detail';view.id=id}
  const h=view.name==='detail'?view.ent+'-'+view.id:view.name==='entity'?view.ent:view.name;try{history.replaceState(null,'','#'+h.replace(/_/g,'-').replace(/[^A-Za-z0-9-]/g,''))}catch(e){}snapHot()
  $('#side').classList.remove('open');render();window.scrollTo(0,0)}
-function fromHash(){const h=(location.hash||'').slice(1);if(!h)return;for(const e of Object.keys(ENT).sort((a,b)=>b.length-a.length)){const k=e.replace(/_/g,'-');if(h===k){view.name='entity';view.ent=e;return}if(h.startsWith(k+'-')){view.name='detail';view.ent=e;view.id=h.slice(k.length+1);return}}if(['dashboard','alertes','controles','rapports','portefeuille','parametres','donnees','aide'].includes(h))view.name=h}
+function fromHash(){const h=(location.hash||'').slice(1);if(!h)return;for(const e of Object.keys(ENT).sort((a,b)=>b.length-a.length)){const k=e.replace(/_/g,'-');if(h===k){view.name='entity';view.ent=e;return}if(h.startsWith(k+'-')){view.name='detail';view.ent=e;view.id=h.slice(k.length+1);return}}if(['dashboard','alertes','controles','rapports','portefeuille','parametres','donnees','aide','acces'].includes(h))view.name=h}
 
 function refresh(){computeAll();render()}
 function render(){
@@ -438,7 +438,7 @@ function render(){
  renderNav();try{whoHeader()}catch(e){}
  const pRef=S.params.dateOverride?` (forcée)`:'';
  $('#syncInfo').textContent=`Situation au ${fmtD(fromDn(TD))}${pRef} · ${mode==='db'?'base partagée':'données sur cet appareil'}`;syncStatus();
- const V={dashboard:vDash,alertes:vAlerts,controles:vCtl,rapports:vRpt,portefeuille:vPort,parametres:vParams,donnees:vData,aide:vHelp,entity:vEntity,detail:vDetail}[view.name]||vDash;
+ const V={dashboard:vDash,alertes:vAlerts,controles:vCtl,rapports:vRpt,portefeuille:vPort,parametres:vParams,acces:vAcces,donnees:vData,aide:vHelp,entity:vEntity,detail:vDetail}[view.name]||vDash;
  V();
 }
 let NAVG='Pilotage';
@@ -715,7 +715,7 @@ async function api(body){const r=await fetch(SY.url,{method:'POST',headers:{'Con
   let why='réponse inattendue';if(/accounts\.google|connexion|sign in|se connecter/.test(low))why='Google demande une connexion : réglez « Qui a accès » sur « Tout le monde » puis redéployez';
   else if(/introuvable|not found|dopost|doget/.test(low))why='le script déployé ne contient pas le code AMM : collez-le, enregistrez, puis Gérer les déploiements → Nouvelle version';
   else if(/autoris|authoriz|permission/.test(low))why='le script n’est pas autorisé : exécutez la fonction « autoriser » dans Apps Script';
-  throw new Error(why+(t?' (page reçue : « '+t.trim().slice(0,80)+' »)':''))}if(j.role&&j.role!==SY.role){SY.role=j.role;saveSync();applyRole()}if(!j.ok)throw new Error(j.erreur||'erreur du script');return j}
+  throw new Error(why+(t?' (page reçue : « '+t.trim().slice(0,80)+' »)':''))}if(j.role&&j.role!==SY.role){SY.role=j.role;saveSync();applyRole()}if(typeof j.utilisateur==='string'&&j.utilisateur!==SY.who){SY.who=j.utilisateur;saveSync()}if(!j.ok)throw new Error(j.erreur||'erreur du script');return j}
 function syncStatus(){const el=$('#syncInfo');if(!el||!STANDALONE)return;const n=SY.queue.length;
  el.textContent=`Situation au ${fmtD(fromDn(TD))} · `+(!syncOn()?'non synchronisé':SY.err?'⚠ synchro en échec':n?`${n} envoi(s) en attente`:'synchronisé ✓'+(SY.last?' '+SY.last.slice(11):''))}
 function queueOp(op){if(!syncOn())return;if(op.action==='cfg')SY.queue=SY.queue.filter(x=>x.action!=='cfg');SY.queue.push(op);saveSync();syncStatus();flush()}
@@ -749,7 +749,7 @@ function bindSync(){if(!$('#syF'))return;const msg=$('#syMsg');
  if($('#syPull'))$('#syPull').onclick=()=>askConfirm('Remplacer les données de ce téléphone par celles du Google Sheets ?',async()=>{await pullSync(false);vData()});
  if($('#syPush'))$('#syPush').onclick=()=>askConfirm('Remplacer le contenu du Google Sheets par les données de ce téléphone ?',async()=>{msg.textContent='Envoi…';try{await pushAll();toast('Google Sheets mis à jour');vData()}catch(e){msg.textContent='Échec : '+e.message}});
  $('#syQR').onclick=showQR;$('#syScan').onclick=scanQR;
- if($('#syOff'))$('#syOff').onclick=()=>{SY.url='';SY.key='';SY.queue=[];SY.err='';SY.role='';SY.readKey='';saveSync();applyRole();syncStatus();vData()}}
+ if($('#syOff'))$('#syOff').onclick=()=>{SY.url='';SY.key='';SY.queue=[];SY.err='';SY.role='';SY.readKey='';SY.who='';saveSync();applyRole();syncStatus();vData()}}
 
 /* ---------- Installation de l'application (icône) ---------- */
 let instPrompt=null;
@@ -779,7 +779,7 @@ const b64d=t=>decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/
 function appBase(){return location.origin+location.pathname.replace(/index\.html$/,'')}
 function connectLink(mode){if(!syncOn()||mode==='none')return appBase();const admin=mode==='admin';const k=admin?SY.key:SY.readKey;if(!k)return appBase();return appBase()+'#connect='+b64e(JSON.stringify({u:SY.url,k,r:admin?'admin':'lecteur'}))}
 function applyConnect(txt){const m=String(txt||'').match(/#connect=([A-Za-z0-9_-]+)/);if(!m)return false;
- try{const o=JSON.parse(b64d(m[1]));if(!/^https:\/\/script\.google\.com\//.test(o.u)||!o.k)return false;SY.url=o.u;SY.key=o.k;SY.err='';SY.queue=[];SY.role=o.r||'';saveSync();return true}catch(e){return false}}
+ try{const o=JSON.parse(b64d(m[1]));if(!/^https:\/\/script\.google\.com\//.test(o.u)||!o.k)return false;SY.url=o.u;SY.key=o.k;SY.err='';SY.queue=[];SY.role=o.r||'';SY.who='';saveSync();return true}catch(e){return false}}
 function loadScript(src){return new Promise((ok,ko)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=ko;document.head.append(sc)})}
 async function showQR(){if(!syncOn()){toast('Configurez d’abord la synchronisation Google Sheets');return}
  try{await loadScript('qrcode.js')}catch(e){toast('Générateur de QR code indisponible');return}
@@ -814,18 +814,62 @@ if(BOOT_CONNECT){try{history.replaceState(null,'',location.pathname)}catch(e){}}
 /* ---------- Utilisateur connecté ---------- */
 const WHO={name:'',role:'',since:Date.now(),claude:false};
 function localName(){return (S.params&&S.params.utilisateur)||''}
-function whoName(){return WHO.claude?(WHO.name||'Vous'):(localName()||'Utilisateur non nommé')}
-function whoRole(){if(WHO.claude)return WHO.role||'Utilisateur';if(!syncOn())return 'Utilisateur de cet appareil (non synchronisé)';return SY.role==='lecteur'?'Consultation':'Administrateur'}
+function whoName(){return WHO.claude?(WHO.name||'Vous'):(SY.who||localName()||'Utilisateur non nommé')}
+function whoRole(){if(WHO.claude)return WHO.role||'Utilisateur';if(!syncOn())return 'Utilisateur de cet appareil (non synchronisé)';return SY.role==='lecteur'?(SY.who?'Responsable – consultation':'Consultation'):'Administrateur'}
 const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'?';
 function hhmm(t){const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function whoCard(){const n=whoName(),r=whoRole();const rc=/Consultation/.test(r)?'o':/Administrateur|Propriétaire|Éditeur/.test(r)?'g':'';
  const dev=/android|iphone|ipad|mobile/i.test(navigator.userAgent)?'Téléphone / tablette':'Ordinateur';
- return `<div class="card who" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div class="av" aria-hidden="true">${esc(initials(n))}</div><div style="flex:1 1 220px"><div class="mute" style="font-size:13px">Connecté</div><div style="font-size:19px;font-weight:600;line-height:1.25">${esc(n)}</div><div style="margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="bd ${rc}">${esc(r)}</span><span class="mute" style="font-size:13px">Session ouverte à ${hhmm(WHO.since)} · ${dev}${STANDALONE&&syncOn()&&SY.last?' · Dernière synchro '+esc(SY.last.slice(11)):''}</span></div></div>${!WHO.claude?`<button class="btn s" id="whoEdit">${localName()?'Modifier le nom':'Indiquer mon nom'}</button>`:''}${STANDALONE?'<button class="btn s" id="whoOut">Se déconnecter</button>':''}</div>`}
+ return `<div class="card who" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div class="av" aria-hidden="true">${esc(initials(n))}</div><div style="flex:1 1 220px"><div class="mute" style="font-size:13px">Connecté</div><div style="font-size:19px;font-weight:600;line-height:1.25">${esc(n)}</div><div style="margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="bd ${rc}">${esc(r)}</span><span class="mute" style="font-size:13px">Session ouverte à ${hhmm(WHO.since)} · ${dev}${STANDALONE&&syncOn()&&SY.last?' · Dernière synchro '+esc(SY.last.slice(11)):''}</span></div></div>${!WHO.claude&&!SY.who?`<button class="btn s" id="whoEdit">${localName()?'Modifier le nom':'Indiquer mon nom'}</button>`:''}${STANDALONE?'<button class="btn s" id="whoOut">Se déconnecter</button>':''}</div>`}
 function bindWho(){if($('#whoEdit'))$('#whoEdit').onclick=askName;if($('#whoOut'))$('#whoOut').onclick=logout}
 function askName(){$('#modalRoot').innerHTML=`<div class="modal" id="mdl"><form class="box" id="nmF" style="max-width:440px"><h3>Votre nom</h3><p class="mute" style="font-size:14px">Affiché sur la page d’accueil et enregistré dans le journal pour chaque modification faite depuis cet appareil.</p><label class="fg" style="display:block" for="nmI"><input class="f" id="nmI" maxlength="60" autocomplete="name" value="${esc(localName())}" placeholder="Prénom et nom" required></label><div class="bar" style="justify-content:flex-end;margin:14px 0 0"><button type="button" class="btn" id="cx">Plus tard</button><button class="btn p">Enregistrer</button></div></form></div>`;
  $('#cx').onclick=closeForm;$('#nmF').onsubmit=ev=>{ev.preventDefault();const v=$('#nmI').value.trim();if(!v)return;S.params.utilisateur=v;saveLocal();closeForm();toast('Bonjour '+v);render()};setTimeout(()=>$('#nmI').focus(),40)}
 function whoHeader(){const h=document.getElementById('whoChip');if(!h)return;h.textContent=initials(whoName());h.title=whoName()+' – '+whoRole()}
 (async()=>{if(STANDALONE)return;try{const u=await window.claude?.use?.('user');if(!u)return;WHO.claude=true;const me=await u.me().catch(()=>null);WHO.name=(me&&me.name)||'';const own=await u.isOwner().catch(()=>false);const ed=own?true:await u.canEdit().catch(()=>false);WHO.role=own?'Propriétaire':ed?'Éditeur':'Lecteur';render()}catch(e){}})();
+
+/* ---------- Accès des responsables (codes personnels de consultation) ---------- */
+let ACC_USERS=null,ACC_ERR='';
+function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';const r=new Uint32Array(6);try{crypto.getRandomValues(r)}catch(e){for(let i=0;i<6;i++)r[i]=Math.random()*1e9}for(let i=0;i<6;i++)c+=A[r[i]%A.length];return 'DKT-'+c}
+function linkWithKey(k){return appBase()+'#connect='+b64e(JSON.stringify({u:SY.url,k,r:'lecteur'}))}
+async function qrSvg(text){await loadScript('qrcode.js');const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:5,margin:4,scalable:true})}
+async function loadUsers(){ACC_ERR='';try{const j=await api({action:'users_list'});ACC_USERS=j.users||[]}catch(e){ACC_USERS=[];ACC_ERR=String(e.message||e)}if(view.name==='acces')vAcces()}
+function vAcces(){setTitle('Accès des responsables');
+ const intro=`<p>Créez ici un <b>code d’accès personnel</b> pour chaque Responsable. Avec ce code, il <b>consulte</b> le registre (tableau de bord, dossiers, alertes, rapports, exports) mais <b>ne peut rien modifier</b> : le script Google refuse toute modification venant d’un code de consultation. Vous pouvez révoquer un code à tout moment.</p>`;
+ if(!STANDALONE){$('#main').innerHTML=`<div class="card"><h3>Accès des responsables</h3>${intro}<p class="mute">Cette gestion se fait dans l’application installée (https://sentinelhub26.github.io/AMM-Registre/), reliée au Google Sheets.</p></div>`;return}
+ if(!syncOn()){$('#main').innerHTML=`<div class="card"><h3>Accès des responsables</h3>${intro}<p class="miss-note">Connectez d’abord cet appareil au Google Sheets avec la clé administrateur (Import / export → Synchronisation).</p><a class="btn p" href="#donnees" data-k="donnees" style="text-decoration:none">Configurer la synchronisation</a></div>`;return}
+ if(isRO()){$('#main').innerHTML=`<div class="card"><h3>Accès des responsables</h3><p>Réservé à l’administrateur. Cet appareil est en consultation.</p></div>`;return}
+ if(ACC_USERS===null){$('#main').innerHTML=`<div class="card"><h3>Accès des responsables</h3><p class="mute">Chargement de la liste…</p></div>`;loadUsers();return}
+ const U=ACC_USERS;
+ $('#main').innerHTML=`<div class="card"><h3>Accès des responsables</h3>${intro}
+ <div class="bar"><button class="btn p" id="accAdd">+ Responsable</button><button class="btn" id="accRef">Actualiser</button></div>
+ ${ACC_ERR?`<p class="miss-note">Impossible de charger la liste : ${esc(ACC_ERR)}${/inconnue/i.test(ACC_ERR)?' – installez la dernière version du script (onglet ACCES) puis redéployez une nouvelle version.':''}</p>`:''}
+ ${U.length?`<div class="scroll"><table class="t stack"><thead><tr><th>ID</th><th>Nom</th><th>Fonction</th><th>Statut</th><th>Créé le</th><th>Dernier accès</th><th></th></tr></thead><tbody>${U.map(u=>`<tr style="cursor:default"><td class="id">${esc(u.id)}</td><td>${esc(u.nom)}</td><td>${esc(u.fonction||'')}</td><td><span class="bd ${u.actif==='Oui'?'g':'r'}">${u.actif==='Oui'?'Actif':'Révoqué'}</span></td><td>${esc(fmtD((u.cree||'').slice(0,10)))}</td><td>${u.vu?esc(fmtD(u.vu.slice(0,10))+' '+u.vu.slice(11,16)):'<span class="mute">jamais</span>'}</td><td style="white-space:nowrap"><button class="btn s" data-rst="${esc(u.id)}">Nouveau code</button> ${u.actif==='Oui'?`<button class="btn s d" data-rev="${esc(u.id)}">Révoquer</button>`:`<button class="btn s" data-rea="${esc(u.id)}">Réactiver</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Aucun responsable pour l’instant.</p>'}
+ <p class="mute" style="font-size:13px">Les codes sont conservés sous forme chiffrée dans l’onglet ACCES du Google Sheets : ils ne peuvent plus être affichés après leur création. En cas d’oubli, attribuez un nouveau code.</p></div>`;
+ $('#accAdd').onclick=()=>userForm();$('#accRef').onclick=()=>{ACC_USERS=null;vAcces()};
+ document.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>{const u=U.find(x=>x.id===b.dataset.rev);askConfirm(`Révoquer l’accès de ${u.nom} ? Son code ne fonctionnera plus (l’appareil gardera les données déjà consultées hors connexion).`,async()=>{try{await api({action:'users_revoke',id:u.id});toast('Accès révoqué');ACC_USERS=null;vAcces()}catch(e){toast('Échec : '+e.message)}})});
+ document.querySelectorAll('[data-rea]').forEach(b=>b.onclick=async()=>{try{await api({action:'users_reactivate',id:b.dataset.rea});toast('Accès réactivé');ACC_USERS=null;vAcces()}catch(e){toast('Échec : '+e.message)}});
+ document.querySelectorAll('[data-rst]').forEach(b=>b.onclick=()=>{const u=U.find(x=>x.id===b.dataset.rst);userForm(u)})}
+function userForm(u){const code=genCode();
+ $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><form class="box" id="uF" style="max-width:520px"><h3>${u?'Nouveau code pour '+esc(u.nom):'Nouveau responsable'}</h3><div class="fg">
+ ${u?'':`<label for="uN">Nom et prénom<input class="f" id="uN" required maxlength="60"></label><label for="uFo">Fonction<input class="f" id="uFo" maxlength="60" placeholder="ex. Responsable réglementaire"></label>`}
+ <label class="wide" for="uC">Code d’accès personnel (commence par DKT)<input class="f" id="uC" value="${code}" required maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div>
+ <p class="mute" style="font-size:13px">Un code est proposé automatiquement ; vous pouvez le modifier. Il ne sera plus affiché après validation : notez-le ou transmettez-le par le QR code qui suit.</p>
+ <div class="bar" style="justify-content:flex-end;margin:12px 0 0"><button type="button" class="btn" id="cx">Annuler</button><button class="btn p">${u?'Attribuer ce code':'Créer l’accès'}</button></div><p id="uM" class="mute"></p></form></div>`;
+ $('#cx').onclick=closeForm;
+ $('#uF').onsubmit=async ev=>{ev.preventDefault();const c=$('#uC').value.trim();const m=$('#uM');
+  if(!c.startsWith('DKT')||c.length<6||/\s/.test(c)){m.textContent='Le code doit commencer par DKT et comporter au moins 6 caractères, sans espace.';return}
+  m.textContent='Enregistrement…';
+  try{let nom;if(u){await api({action:'users_reset',id:u.id,code:c});nom=u.nom}else{nom=$('#uN').value.trim();const fo=$('#uFo').value.trim();await api({action:'users_add',nom,fonction:fo,code:c})}
+   ACC_USERS=null;showUserCode(nom,c)}catch(e){m.textContent='Échec : '+e.message}};
+ setTimeout(()=>{const f=document.querySelector('#uF .f');f&&f.focus()},40)}
+async function showUserCode(nom,c){const link=linkWithKey(c);let svg='';try{svg=await qrSvg(link)}catch(e){}
+ $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><div class="box" style="max-width:460px;text-align:center"><h3>Accès créé pour ${esc(nom)}</h3>
+ <p style="margin:6px 0">Code d’accès personnel (consultation seule) :</p><div style="font-size:26px;font-weight:700;letter-spacing:2px;background:var(--soft);border-radius:10px;padding:10px;margin-bottom:12px;user-select:all">${esc(c)}</div>
+ ${svg?`<div style="background:#fff;border-radius:12px;padding:8px;max-width:280px;margin:0 auto">${svg}</div><p class="mute" style="font-size:13.5px">Sur l’appareil du responsable : scannez ce QR code, installez l’application et choisissez un code de verrouillage DKT. Il sera connecté en consultation, à son nom.</p>`:''}
+ <p class="mute" style="font-size:13px;text-align:left">Autre méthode : dans l’application du responsable, Import / export → Synchronisation, saisir l’URL du script et ce code comme clé.<br>⚠ Ce code ne sera plus affiché. Transmettez-le uniquement à ${esc(nom)}.</p>
+ <div class="bar" style="justify-content:center;margin:10px 0 0"><button class="btn" id="cpL">Copier le lien</button><button class="btn" id="cpC">Copier le code</button><button class="btn p" id="cx">Terminé</button></div></div></div>`;
+ const cp=async t=>{try{await navigator.clipboard.writeText(t);toast('Copié')}catch(e){toast('Copie impossible')}};
+ $('#cpL').onclick=()=>cp(link);$('#cpC').onclick=()=>cp(c);$('#cx').onclick=()=>{closeForm();vAcces()}}
 
 /* ---------- Verrou PIN (version installable) ---------- */
 const PINKEY='amm-registre-pin';let hiddenAt=0;
@@ -853,8 +897,8 @@ function pinScreen(kind){const old=document.getElementById('pinOv');if(old)old.r
  if(!set)ov.querySelector('#pinLost').onclick=()=>{msg.innerHTML='Le code ne peut pas être récupéré. Pour le réinitialiser, il faut <b>effacer toutes les données</b> de l’application sur ce téléphone (vous pourrez ensuite réimporter une sauvegarde .json ou le classeur).<br><button type="button" id="pinWipe" class="btn d" style="margin-top:10px;background:#fff">Effacer les données et réinitialiser</button>';ov.querySelector('#pinWipe').onclick=()=>{try{localStorage.removeItem(PINKEY);localStorage.removeItem(LSKEY)}catch(e){}location.reload()}};
  ov.querySelector('#pinF').onsubmit=async ev=>{ev.preventDefault();const a=i1.value.trim();
   if(set&&(!a.startsWith('DKT')||a.length<6||a.length>20||/\s/.test(a))){msg.innerHTML=!a.startsWith('DKT')?'Le code doit commencer par <b>DKT</b> (en majuscules).':'Le code doit comporter de 6 à 20 caractères (DKT + au moins 3), sans espace.';return}
-  if(set){WHO.since=Date.now();if(ov.querySelector('#pin2').value.trim()!==a){msg.textContent='Les deux codes ne correspondent pas.';return}try{localStorage.setItem(PINKEY,await hashPin(a));localStorage.setItem('amm-pin-dkt','1')}catch(e){}ov.remove();toast('Code d’accès enregistré');render();if(!localName())setTimeout(askName,250)}
-  else{if(await hashPin(a)===getPin()){ov.remove();WHO.since=Date.now();render();if(!localName())setTimeout(askName,250);let ok=false;try{ok=localStorage.getItem('amm-pin-dkt')==='1'}catch(e){}if(!ok)pinScreen('upgrade')}else{msg.textContent='Code incorrect.';i1.value='';i1.focus()}}}}
+  if(set){WHO.since=Date.now();if(ov.querySelector('#pin2').value.trim()!==a){msg.textContent='Les deux codes ne correspondent pas.';return}try{localStorage.setItem(PINKEY,await hashPin(a));localStorage.setItem('amm-pin-dkt','1')}catch(e){}ov.remove();toast('Code d’accès enregistré');render();if(!localName()&&!SY.who)setTimeout(askName,250)}
+  else{if(await hashPin(a)===getPin()){ov.remove();WHO.since=Date.now();render();if(!localName()&&!SY.who)setTimeout(askName,250);let ok=false;try{ok=localStorage.getItem('amm-pin-dkt')==='1'}catch(e){}if(!ok)pinScreen('upgrade')}else{msg.textContent='Code incorrect.';i1.value='';i1.focus()}}}}
 
 /* ---------- Démarrage ---------- */
 document.addEventListener('click',ev=>{const a=ev.target.closest('a[data-k]');if(a){ev.preventDefault();go(a.dataset.k)}});
