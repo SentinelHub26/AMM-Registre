@@ -429,7 +429,7 @@ function vDash(){setTitle('Tableau de bord');const P=S.params,f=view.dash;
  const hb=(o,m,pk)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="hb"><span>${esc(k)}</span><div class="tr"><div class="${pk?'pk':''}" style="width:${v/m*100}%"></div></div><b>${v}</b></div>`).join('')||'<p class="empty">Aucun dossier</p>';
  const top=ALERTS.slice(0,8);
  const nTot=Object.entries(S.data).filter(([e])=>e!=='JOURNAL').reduce((s,[,a])=>s+a.length,0);
- $('#main').innerHTML=`${mode==='db'&&dbEmpty?banner():''}${mode==='local'&&!nTot?`<div class="ban"><b>Bienvenue.</b> L’application est vide sur ce téléphone. Importez le classeur <b>AMM_Registre_Management_System.xlsx</b> ou une sauvegarde .json, ou commencez la saisie (Demandeurs, Produits, puis Registre AMM).<div class="bar" style="margin:10px 0 0"><a class="btn p" href="#donnees" data-k="donnees" style="text-decoration:none">Importer mes données</a></div></div>`:''}
+ $('#main').innerHTML=`${mode==='db'&&dbEmpty?banner():''}${mode==='local'&&!nTot?`<div class="ban"><b>Bienvenue.</b> Cet appareil ne contient pas encore de données. Pour retrouver le registre déjà enregistré, connectez-le à la base partagée (Google Sheets) : scannez le QR code affiché sur l’appareil administrateur, ou saisissez l’URL et la clé. Sinon, importez le classeur Excel ou une sauvegarde .json.<div class="bar" style="margin:10px 0 0">${STANDALONE?'<button class="btn p" id="wScan">Scanner le QR code de connexion</button><a class="btn" href="#donnees" data-k="donnees" style="text-decoration:none">Saisir l’URL et la clé</a>':''}<a class="btn" href="#donnees" data-k="donnees" style="text-decoration:none">Importer un fichier</a></div></div>`:''}
  <section class="hero"><div><h2>${R.length} dossier${R.length>1?'s':''} AMM suivis, dont ${R.filter(r=>r.__c.AG==='Oui').length} actifs${late?` et ${late} en retard`:''}</h2>
  <p>${esc(P.repLocal)} · ${esc(P.pays)} · ${esc(P.autorite)}</p>
  <p style="margin-top:10px;font-size:13px">Le représentant local est un intermédiaire et coordinateur : les décisions relèvent de l’autorité.</p></div>
@@ -445,7 +445,7 @@ function vDash(){setTitle('Tableau de bord');const P=S.params,f=view.dash;
  <div class="card"><h3>Dossiers par fabricant</h3>${hb(byFab,Math.max(1,...Object.values(byFab)),true)}</div>
  </div>`;
  for(const[id,k]of[['fDem','dem'],['fStat','stat'],['fCat','cat'],['fAn','an']])$('#'+id).onchange=e=>{view.dash[k]=e.target.value;vDash()};
- if($('#seedBtn'))$('#seedBtn').onclick=seedDb;bindRows();
+ if($('#seedBtn'))$('#seedBtn').onclick=seedDb;if($('#wScan'))$('#wScan').onclick=scanQR;bindRows();
 }
 
 /* ---------- Vue : alertes ---------- */
