@@ -44,16 +44,17 @@ header.top h1{margin:0;font-size:19px;font-weight:600;flex:1}
 header.top small{color:var(--mute);font-size:13px}
 #burger{display:none;border:0;background:var(--sea);color:#fff;border-radius:8px;width:44px;height:40px;font-size:20px;cursor:pointer}
 main{padding:22px;max-width:1400px}
-@media(max-width:600px){header.top small{display:none}header.top h1{font-size:17px}}
+@media(max-width:600px){header.top small{display:none}header.top h1{font-size:17px}.outl{display:none}}
 @media(max-width:900px){.app{grid-template-columns:1fr}nav.side{position:fixed;z-index:20;left:0;width:270px;transform:translateX(-100%);transition:transform .2s}nav.side.open{transform:none}#burger{display:block}main{padding:14px}header.top{padding:10px 14px}}
 </style>
 <div class="app">
 <nav class="side" id="side">
  <div class="brand"><b>AMM Registre</b><span id="brandSub">Gestion réglementaire</span></div>
  <div id="navlinks"></div>
+ <a href="#" id="outSide" hidden style="margin-top:18px;border:1px solid #1f4266"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff9ab4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span style="flex:1;margin-left:8px">Se déconnecter</span></a>
 </nav>
 <div>
-<header class="top"><button id="burger" aria-label="Menu">☰</button><h1 id="ttl">Tableau de bord</h1><small id="syncInfo"></small><button id="instBtn" class="btn p" hidden style="display:none;align-items:center;gap:6px;min-height:40px;padding:6px 12px"><img src="icon-192.png" alt="" width="24" height="24" style="border-radius:6px">Installer</button></header>
+<header class="top"><button id="burger" aria-label="Menu">☰</button><h1 id="ttl">Tableau de bord</h1><small id="syncInfo"></small><button id="instBtn" class="btn p" hidden style="display:none;align-items:center;gap:6px;min-height:40px;padding:6px 12px"><img src="icon-192.png" alt="" width="24" height="24" style="border-radius:6px">Installer</button><button id="outBtn" class="btn" hidden style="display:none;align-items:center;gap:6px;min-height:40px;padding:6px 12px" title="Se déconnecter (verrouiller l’application)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="outl">Déconnexion</span></button></header>
 <style>
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 .btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 14px;cursor:pointer;min-height:40px;font-weight:500}
@@ -799,6 +800,7 @@ if(BOOT_CONNECT){try{history.replaceState(null,'',location.pathname)}catch(e){}}
 const PINKEY='amm-registre-pin';let hiddenAt=0;
 async function hashPin(p){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('amm-registre|'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'x'+btoa(p)}}
 function getPin(){try{return localStorage.getItem(PINKEY)}catch(e){return null}}
+function logout(){if(!getPin()){toast('Aucun code d’accès défini');return}closeForm();try{stopScan()}catch(e){}$('#side').classList.remove('open');view.name='dashboard';try{history.replaceState(null,'',location.pathname)}catch(e){}render();pinScreen('unlock');toast('Session fermée')}
 function pinInit(){pinScreen(getPin()?'unlock':'set');document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>5*60*1000&&getPin()&&!document.getElementById('pinOv'))pinScreen('unlock')})}
 function pinScreen(kind){const old=document.getElementById('pinOv');if(old)old.remove();const ov=document.createElement('div');ov.id='pinOv';
  ov.style.cssText='position:fixed;inset:0;z-index:100;background:#0a2540;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px';
@@ -821,7 +823,7 @@ function pinScreen(kind){const old=document.getElementById('pinOv');if(old)old.r
 
 /* ---------- Démarrage ---------- */
 document.addEventListener('click',ev=>{const a=ev.target.closest('a[data-k]');if(a){ev.preventDefault();go(a.dataset.k)}});
-$('#burger').onclick=()=>$('#side').classList.toggle('open');if(STANDALONE){$('#instBtn').onclick=doInstall;showInstall()}
+$('#burger').onclick=()=>$('#side').classList.toggle('open');if(STANDALONE){$('#instBtn').onclick=doInstall;showInstall();const ob=$('#outBtn');ob.hidden=false;ob.style.display='inline-flex';ob.onclick=logout;const os=$('#outSide');os.hidden=false;os.onclick=ev=>{ev.preventDefault();logout()}}
 addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#mdl')){stopScan();closeForm()}});
 addEventListener('hashchange',()=>{const before=JSON.stringify([view.name,view.ent,view.id]);fromHash();if(JSON.stringify([view.name,view.ent,view.id])!==before)render()});
 fromHash();
