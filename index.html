@@ -424,12 +424,14 @@ const NAV=[['Pilotage',[['dashboard','Tableau de bord'],['alertes','Alertes & é
  ['Administration',[['parametres','Paramètres & listes'],['acces','Accès des responsables'],['e:JOURNAL','Journal'],['donnees','Import / export'],['aide','Aide']]]];
 function renderNav(){const cur=view.name==='entity'||view.name==='detail'?'e:'+view.ent:view.name;const nA=ALERTS.length,nR=ALERTS.filter(a=>a.lv==='Rouge').length;
  const GC={'Pilotage':['g1','#8fd3ff'],'Dossiers':['g2','#ffb454'],'Référentiels':['g3','#6fdc9f'],'Administration':['g4','#c4a7ff']};let curC='#8fd3ff',curG='Pilotage';
- $('#navlinks').innerHTML=NAV.filter(([g])=>!(typeof isRO==='function'&&isRO())||g==='Pilotage'||g==='Dossiers').map(([g,items])=>`<div class="${GC[g][0]}"><h4>${g}</h4>`+items.map(([k,l])=>{if(cur===k||(cur==='e:'+k)){curC=GC[g][1];curG=g}let b='';if(k==='alertes'&&nA)b=`<i class="${nR?'r':''}">${nA}</i>`;else if(k.startsWith('e:')&&k!=='e:JOURNAL')b=`<i>${(S.data[k.slice(2)]||[]).length}</i>`;return `<a href="#${k.replace('e:','').replace(/_/g,'-')}" data-k="${k}" class="${cur===k?'on':''}"><span class="dot"></span><span class="lb">${esc(l)}</span>${b}</a>`}).join('')+'</div>').join('');
+ $('#navlinks').innerHTML=NAV.filter(([g])=>(g!=='Administration'||isAdminUser())&&(!(typeof isRO==='function'&&isRO())||g==='Pilotage'||g==='Dossiers')).map(([g,items])=>`<div class="${GC[g][0]}"><h4>${g}</h4>`+items.map(([k,l])=>{if(cur===k||(cur==='e:'+k)){curC=GC[g][1];curG=g}let b='';if(k==='alertes'&&nA)b=`<i class="${nR?'r':''}">${nA}</i>`;else if(k.startsWith('e:')&&k!=='e:JOURNAL')b=`<i>${(S.data[k.slice(2)]||[]).length}</i>`;return `<a href="#${k.replace('e:','').replace(/_/g,'-')}" data-k="${k}" class="${cur===k?'on':''}"><span class="dot"></span><span class="lb">${esc(l)}</span>${b}</a>`}).join('')+'</div>').join('');
  document.documentElement.style.setProperty('--cur',curC);NAVG=curG;
  $('#brandSub').textContent=S.params.repLocal||'Gestion réglementaire'}
 const RO_VIEWS=new Set(['dashboard','alertes','controles','rapports','portefeuille']);
 const roEnts=()=>new Set(['REGISTRE_AMM',...CHILD_ORDER]);
-function allowedView(name,ent){if(typeof isRO!=='function'||!isRO())return true;if(name==='entity'||name==='detail')return roEnts().has(ent);return RO_VIEWS.has(name)}
+const ADMIN_VIEWS=new Set(['parametres','acces','donnees','aide']);
+function isAdminUser(){if(STANDALONE)return syncOn()&&SY.role==='admin';return !WHO.claude||WHO.role==='Propriétaire'}
+function allowedView(name,ent){if(!isAdminUser()&&(ADMIN_VIEWS.has(name)||((name==='entity'||name==='detail')&&ent==='JOURNAL')))return false;if(typeof isRO!=='function'||!isRO())return true;if(name==='entity'||name==='detail')return roEnts().has(ent);return RO_VIEWS.has(name)}
 function go(k,id){{const nm=k.startsWith('e:')?(id?'detail':'entity'):k,en=k.startsWith('e:')?k.slice(2):null;if(!allowedView(nm,en)){toast('Non accessible en consultation');return}}view.q='';view.f='';view.sort=null;if(k.startsWith('e:')){view.name='entity';view.ent=k.slice(2)}else view.name=k;if(id){view.name='detail';view.id=id}
  const h=view.name==='detail'?view.ent+'-'+view.id:view.name==='entity'?view.ent:view.name;try{history.replaceState(null,'','#'+h.replace(/_/g,'-').replace(/[^A-Za-z0-9-]/g,''))}catch(e){}snapHot()
  $('#side').classList.remove('open');render();window.scrollTo(0,0)}
@@ -468,7 +470,7 @@ function vDash(){setTitle('Tableau de bord');const P=S.params,f=view.dash;
  const hb=(o,m,pk)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="hb"><span>${esc(k)}</span><div class="tr"><div class="${pk?'pk':''}" style="width:${v/m*100}%"></div></div><b>${v}</b></div>`).join('')||'<p class="empty">Aucun dossier</p>';
  const top=ALERTS.slice(0,8);
  const nTot=Object.entries(S.data).filter(([e])=>e!=='JOURNAL').reduce((s,[,a])=>s+a.length,0);
- $('#main').innerHTML=`${whoCard()}${STANDALONE?installCard():''}${mode==='db'&&dbEmpty?banner():''}${mode==='local'&&!nTot?`<div class="ban"><b>Bienvenue.</b> Cet appareil ne contient pas encore de données. Pour retrouver le registre déjà enregistré, connectez-le à la base partagée (Google Sheets) : scannez le QR code affiché sur l’appareil administrateur, ou saisissez l’URL et la clé. Sinon, importez le classeur Excel ou une sauvegarde .json.<div class="bar" style="margin:10px 0 0">${STANDALONE?'<button class="btn p" id="wScan">Scanner le QR code de connexion</button><a class="btn" href="#donnees" data-k="donnees" style="text-decoration:none">Saisir l’URL et la clé</a>':''}<a class="btn" href="#donnees" data-k="donnees" style="text-decoration:none">Importer un fichier</a></div></div>`:''}
+ $('#main').innerHTML=`${whoCard()}${STANDALONE?installCard():''}${mode==='db'&&dbEmpty?banner():''}${mode==='local'&&!nTot?`<div class="ban"><b>Bienvenue.</b> Cet appareil ne contient pas encore de données. Pour retrouver le registre, connectez-le à la base partagée : scannez le QR code affiché sur l’appareil de l’administrateur, ou saisissez le code personnel qu’il vous a remis.<div class="bar" style="margin:10px 0 0">${STANDALONE?'<button class="btn p" id="wScan">Scanner le QR code de connexion</button><button class="btn" id="wKey">Se connecter avec un code personnel</button>':''}${isAdminUser()?'<a class="btn" href="#donnees" data-k="donnees" style="text-decoration:none">Importer un fichier</a>':''}</div></div>`:''}
  <section class="hero"><div><h2>${R.length} dossier${R.length>1?'s':''} AMM suivis, dont ${R.filter(r=>r.__c.AG==='Oui').length} actifs${late?` et ${late} en retard`:''}</h2>
  <p>${esc(P.repLocal)} · ${esc(P.pays)} · ${esc(P.autorite)}</p>
  <p style="margin-top:10px;font-size:13px">Le représentant local est un intermédiaire et coordinateur : les décisions relèvent de l’autorité.</p></div>
@@ -484,7 +486,7 @@ function vDash(){setTitle('Tableau de bord');const P=S.params,f=view.dash;
  <div class="card"><h3>Dossiers par fabricant</h3>${hb(byFab,Math.max(1,...Object.values(byFab)),true)}</div>
  </div>`;
  for(const[id,k]of[['fDem','dem'],['fStat','stat'],['fCat','cat'],['fAn','an']])$('#'+id).onchange=e=>{view.dash[k]=e.target.value;vDash()};
- if($('#seedBtn'))$('#seedBtn').onclick=seedDb;if($('#wScan'))$('#wScan').onclick=scanQR;if($('#instCard'))$('#instCard').onclick=doInstall;bindWho();bindRows();
+ if($('#seedBtn'))$('#seedBtn').onclick=seedDb;if($('#wScan'))$('#wScan').onclick=scanQR;if($('#wKey'))$('#wKey').onclick=()=>pinScreen('key');if($('#instCard'))$('#instCard').onclick=doInstall;bindWho();bindRows();
 }
 
 /* ---------- Vue : alertes ---------- */
@@ -898,7 +900,7 @@ function doLogout(){closeForm();try{stopScan()}catch(e){}$('#side').classList.re
 function pinInit(){pinScreen(getPin()?'unlock':'set');document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>5*60*1000&&getPin()&&!document.getElementById('pinOv'))pinScreen('unlock')})}
 function pinScreen(kind){const old=document.getElementById('pinOv');if(old)old.remove();const ov=document.createElement('div');ov.id='pinOv';
  ov.style.cssText='position:fixed;inset:0;z-index:100;background:#0a2540;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px';
- const set=kind==='set'||kind==='upgrade';const canCancel=kind==='set'&&!!getPin();
+ const set=kind==='set'||kind==='upgrade';const canCancel=(kind==='set'||kind==='key')&&!!getPin();
  ov.innerHTML=`<form id="pinF" style="width:100%;max-width:340px;text-align:center"><div style="font-size:34px;font-weight:300;line-height:1.1">AMM Registre</div><p style="color:#8fd3ff;margin:6px 0 22px">${esc(S.params.repLocal||'Gestion réglementaire')}</p>
  <p id="pinMsg" style="margin:0 0 10px">${kind==='key'?'Entrez le <b>code personnel</b> fourni par l’administrateur (ex. DKT-XXXXXX). Il servira aussi à déverrouiller l’application sur cet appareil.':set?(kind==='upgrade'?'Nouvelle règle : le code d’accès doit commencer par <b>DKT</b>. Choisissez un nouveau code (DKT suivi d’au moins 3 caractères).':'Choisissez un code d’accès commençant par <b>DKT</b>, suivi d’au moins 3 caractères (lettres, chiffres ou symboles)'):'Entrez votre code d’accès<br><span style="font-size:13px;color:#b9d3ea">Code de cet appareil, ou code personnel fourni par l’administrateur</span>'}</p>
  <input id="pin1" class="f" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" style="text-align:center;font-size:22px;letter-spacing:4px;background:#12355a;color:#fff;border-color:#1f4266" aria-label="Code d’accès"><label style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px;font-size:13.5px;color:#b9d3ea"><input type="checkbox" id="pinNum" style="width:18px;height:18px"> Clavier numérique</label>
