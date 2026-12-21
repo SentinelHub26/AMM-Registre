@@ -637,14 +637,14 @@ function vData(){setTitle('Import / export');
  <label class="btn" for="fi" style="display:inline-flex;align-items:center">Choisir un fichier…</label><input type="file" id="fi" accept=".json,.xlsx,.xlsm" style="position:absolute;left:-9999px"><p id="imsg" class="mute"></p></div></div>
  ${syncCard()}
  <div class="card"><h3>Stockage</h3><p>${mode==='db'?'Les données sont enregistrées dans la <b>base partagée</b> de cette page : toute personne à qui vous donnez accès en modification voit et met à jour le même registre.':(syncOn()?'Les données sont enregistrées sur ce téléphone <b>et synchronisées avec Google Sheets</b>. ':'Les données sont enregistrées <b>dans le navigateur de cet appareil</b>. Faites régulièrement une sauvegarde .json ; vider le navigateur efface les données. ')}</p>
- <div class="bar">${HAS_SEED?'<button class="btn w" id="rs">Recharger les données d’origine du classeur</button>':''}${STANDALONE?'<button class="btn" id="cpin">Changer le code d’accès</button>':''}<button class="btn d w" id="clr">Vider toutes les données</button></div></div>`;
+ <div class="bar">${HAS_SEED?'<button class="btn w" id="rs">Recharger les données d’origine du classeur</button>':''}${STANDALONE?'<button class="btn" id="cpin">Changer le code d’accès</button>':''}${STANDALONE&&!isInstalled()&&instFlag()?'<button class="btn" id="reinst">Réafficher l’icône Installer</button>':''}<button class="btn d w" id="clr">Vider toutes les données</button></div></div>`;
  $('#xa').onclick=exportAll;$('#xj').onclick=backupJSON;bindSync();
  $('#fi').onchange=async ev=>{const file=ev.target.files[0];if(!file)return;const msg=$('#imsg');msg.textContent='Lecture…';
   try{let data,cfg=null,n;if(/\.json$/i.test(file.name)){const o=JSON.parse(await file.text());if(!o.data)throw new Error('fichier non reconnu');data=o.data;cfg={params:o.params,lists:o.lists,catalogue:o.catalogue,phase:o.phase,rates:o.rates};n=Object.values(data).reduce((s,a)=>s+a.length,0)}
    else{if(!window.XLSX)throw new Error('bibliothèque Excel indisponible');({data,n}=readXlsx(new Uint8Array(await file.arrayBuffer())))}
    askConfirm(`Remplacer les données actuelles par ${n} enregistrement(s) de « ${file.name} » ?`,async()=>{for(const e in ENT)data[e]=data[e]||[];await bulkReplace(data,cfg,(i,t)=>msg.textContent=`Import… ${i}/${t}`);msg.textContent=`${n} enregistrement(s) importé(s).`;await logJ('IMPORT',file.name,'Autre','Import de '+n+' enregistrement(s)');refresh();if(syncOn()){try{await pushAll();toast('Import envoyé vers Google Sheets')}catch(e){toast('Import local OK – envoi Google Sheets en échec : '+e.message)}}})}
   catch(err){msg.textContent='Import impossible : '+(err?.message||err)}ev.target.value=''};
- if($('#cpin'))$('#cpin').onclick=()=>pinScreen('set');
+ if($('#cpin'))$('#cpin').onclick=()=>pinScreen('set');if($('#reinst'))$('#reinst').onclick=()=>{try{localStorage.removeItem(INSTKEY)}catch(e){}showInstall();toast('Icône Installer réaffichée');vData()};
  if($('#rs'))$('#rs').onclick=()=>askConfirm('Remplacer toutes les données par celles du classeur d’origine (DKT, déc. 2026) ?',async()=>{await bulkReplace(clone(SEED.data),{params:{...clone(SEED.params),utilisateur:S.params.utilisateur},lists:clone(SEED.lists),catalogue:clone(SEED.catalogue),phase:clone(SEED.phase),rates:clone(SEED.rates)},(i,t)=>$('#imsg').textContent=`${i}/${t}`);toast('Données d’origine rechargées');refresh()});
  $('#clr').onclick=()=>askConfirm('Vider TOUTES les données (les paramètres et listes sont conservés) ? Pensez à exporter une sauvegarde avant.',async()=>{await bulkReplace(Object.fromEntries(Object.keys(ENT).map(e=>[e,[]])),null);toast('Données vidées');refresh()});
  if($('#seedBtn'))$('#seedBtn').onclick=seedDb}
@@ -716,18 +716,22 @@ function bindSync(){if(!$('#syF'))return;const msg=$('#syMsg');
 let instPrompt=null;
 const isInstalled=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const canInstall=()=>STANDALONE&&!isInstalled();
+const INSTKEY='amm-registre-installed';const instFlag=()=>{try{return localStorage.getItem(INSTKEY)==='1'}catch(e){return false}};
+function markInstalled(){try{localStorage.setItem(INSTKEY,'1')}catch(e){}showInstall();if(document.getElementById('instCard'))document.getElementById('instCard').closest('.card').remove()}
+const canInstall=()=>STANDALONE&&!isInstalled()&&!instFlag();
+if(STANDALONE&&isInstalled())markInstalled();
+if(STANDALONE&&!isInstalled()&&navigator.getInstalledRelatedApps)navigator.getInstalledRelatedApps().then(a=>{if(a&&a.length)markInstalled()}).catch(()=>{});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instPrompt=e;showInstall()});
-addEventListener('appinstalled',()=>{instPrompt=null;toast('Application installée sur cet appareil');showInstall();if(view.name==='dashboard')render()});
+addEventListener('appinstalled',()=>{instPrompt=null;toast('Application installée sur cet appareil');markInstalled()});
 function showInstall(){const b=document.getElementById('instBtn');if(!b)return;const on=canInstall();b.hidden=!on;b.style.display=on?'inline-flex':'none'}
-async function doInstall(){if(instPrompt){instPrompt.prompt();try{const r=await instPrompt.userChoice;if(r.outcome==='accepted')toast('Installation en cours…')}catch(e){}instPrompt=null;showInstall();return}
+async function doInstall(){if(instPrompt){instPrompt.prompt();try{const r=await instPrompt.userChoice;if(r.outcome==='accepted'){toast('Installation en cours…');markInstalled()}}catch(e){}instPrompt=null;showInstall();return}
  const ios=isIOS(),android=/android/i.test(navigator.userAgent);
  $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><div class="box" style="max-width:460px"><h3 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px">Installer AMM Registre</h3>
  ${ios?`<ol style="padding-left:20px;line-height:1.7"><li>Ouvrez cette page dans <b>Safari</b> (pas Chrome).</li><li>Touchez le bouton <b>Partager</b> (carré avec une flèche vers le haut).</li><li>Choisissez <b>« Sur l’écran d’accueil »</b>, puis <b>Ajouter</b>.</li></ol>`
  :android?`<ol style="padding-left:20px;line-height:1.7"><li>Dans <b>Chrome</b>, touchez le menu <b>⋮</b> en haut à droite.</li><li>Choisissez <b>« Installer l’application »</b> ou <b>« Ajouter à l’écran d’accueil »</b>.</li><li>Confirmez avec <b>Installer</b>.</li></ol>`
  :`<ol style="padding-left:20px;line-height:1.7"><li>Dans <b>Chrome</b> ou <b>Edge</b>, cliquez sur l’icône d’installation (écran avec une flèche) à droite de la barre d’adresse.</li><li>Ou menu <b>⋮</b> → <b>« Installer AMM Registre »</b>.</li></ol>`}
  <p class="mute" style="font-size:13.5px">L’icône bleue <b>AMM</b> apparaîtra ensuite sur l’écran d’accueil ; l’application s’ouvrira en plein écran et fonctionnera hors connexion.</p>
- <div class="bar" style="justify-content:flex-end;margin:0"><button class="btn p" id="cx">Compris</button></div></div></div>`;$('#cx').onclick=closeForm}
+ <div class="bar" style="justify-content:flex-end;margin:0"><button class="btn" id="instDone">Déjà installée – masquer l’icône</button><button class="btn p" id="cx">Compris</button></div></div></div>`;$('#cx').onclick=closeForm;$('#instDone').onclick=()=>{closeForm();markInstalled()}}
 function installCard(){if(!canInstall())return '';return `<div class="card" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-color:var(--sky)"><img src="icon-192.png" alt="Icône AMM Registre" width="56" height="56" style="border-radius:14px;flex:none"><div style="flex:1 1 200px"><b>Installez l’application sur cet appareil</b><div class="mute" style="font-size:14px">Icône sur l’écran d’accueil, ouverture en plein écran, fonctionnement hors connexion.</div></div><button class="btn p" id="instCard">Installer l’application</button></div>`}
 
 /* ---------- QR code d'installation / connexion ---------- */
