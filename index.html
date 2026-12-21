@@ -424,10 +424,13 @@ const NAV=[['Pilotage',[['dashboard','Tableau de bord'],['alertes','Alertes & é
  ['Administration',[['parametres','Paramètres & listes'],['acces','Accès des responsables'],['e:JOURNAL','Journal'],['donnees','Import / export'],['aide','Aide']]]];
 function renderNav(){const cur=view.name==='entity'||view.name==='detail'?'e:'+view.ent:view.name;const nA=ALERTS.length,nR=ALERTS.filter(a=>a.lv==='Rouge').length;
  const GC={'Pilotage':['g1','#8fd3ff'],'Dossiers':['g2','#ffb454'],'Référentiels':['g3','#6fdc9f'],'Administration':['g4','#c4a7ff']};let curC='#8fd3ff',curG='Pilotage';
- $('#navlinks').innerHTML=NAV.map(([g,items])=>`<div class="${GC[g][0]}"><h4>${g}</h4>`+items.map(([k,l])=>{if(cur===k||(cur==='e:'+k)){curC=GC[g][1];curG=g}let b='';if(k==='alertes'&&nA)b=`<i class="${nR?'r':''}">${nA}</i>`;else if(k.startsWith('e:')&&k!=='e:JOURNAL')b=`<i>${(S.data[k.slice(2)]||[]).length}</i>`;return `<a href="#${k.replace('e:','').replace(/_/g,'-')}" data-k="${k}" class="${cur===k?'on':''}"><span class="dot"></span><span class="lb">${esc(l)}</span>${b}</a>`}).join('')+'</div>').join('');
+ $('#navlinks').innerHTML=NAV.filter(([g])=>!(typeof isRO==='function'&&isRO())||g==='Pilotage'||g==='Dossiers').map(([g,items])=>`<div class="${GC[g][0]}"><h4>${g}</h4>`+items.map(([k,l])=>{if(cur===k||(cur==='e:'+k)){curC=GC[g][1];curG=g}let b='';if(k==='alertes'&&nA)b=`<i class="${nR?'r':''}">${nA}</i>`;else if(k.startsWith('e:')&&k!=='e:JOURNAL')b=`<i>${(S.data[k.slice(2)]||[]).length}</i>`;return `<a href="#${k.replace('e:','').replace(/_/g,'-')}" data-k="${k}" class="${cur===k?'on':''}"><span class="dot"></span><span class="lb">${esc(l)}</span>${b}</a>`}).join('')+'</div>').join('');
  document.documentElement.style.setProperty('--cur',curC);NAVG=curG;
  $('#brandSub').textContent=S.params.repLocal||'Gestion réglementaire'}
-function go(k,id){view.q='';view.f='';view.sort=null;if(k.startsWith('e:')){view.name='entity';view.ent=k.slice(2)}else view.name=k;if(id){view.name='detail';view.id=id}
+const RO_VIEWS=new Set(['dashboard','alertes','controles','rapports','portefeuille']);
+const roEnts=()=>new Set(['REGISTRE_AMM',...CHILD_ORDER]);
+function allowedView(name,ent){if(typeof isRO!=='function'||!isRO())return true;if(name==='entity'||name==='detail')return roEnts().has(ent);return RO_VIEWS.has(name)}
+function go(k,id){{const nm=k.startsWith('e:')?(id?'detail':'entity'):k,en=k.startsWith('e:')?k.slice(2):null;if(!allowedView(nm,en)){toast('Non accessible en consultation');return}}view.q='';view.f='';view.sort=null;if(k.startsWith('e:')){view.name='entity';view.ent=k.slice(2)}else view.name=k;if(id){view.name='detail';view.id=id}
  const h=view.name==='detail'?view.ent+'-'+view.id:view.name==='entity'?view.ent:view.name;try{history.replaceState(null,'','#'+h.replace(/_/g,'-').replace(/[^A-Za-z0-9-]/g,''))}catch(e){}snapHot()
  $('#side').classList.remove('open');render();window.scrollTo(0,0)}
 function fromHash(){const h=(location.hash||'').slice(1);if(!h)return;for(const e of Object.keys(ENT).sort((a,b)=>b.length-a.length)){const k=e.replace(/_/g,'-');if(h===k){view.name='entity';view.ent=e;return}if(h.startsWith(k+'-')){view.name='detail';view.ent=e;view.id=h.slice(k.length+1);return}}if(['dashboard','alertes','controles','rapports','portefeuille','parametres','donnees','aide','acces'].includes(h))view.name=h}
@@ -438,6 +441,7 @@ function render(){
  renderNav();try{whoHeader()}catch(e){}
  const pRef=S.params.dateOverride?` (forcée)`:'';
  $('#syncInfo').textContent=`Situation au ${fmtD(fromDn(TD))}${pRef} · ${mode==='db'?'base partagée':'données sur cet appareil'}`;syncStatus();
+ if(!allowedView(view.name,view.ent)){view.name='dashboard';view.ent=null;view.id=null;try{history.replaceState(null,'',location.pathname)}catch(e){}renderNav()}
  const V={dashboard:vDash,alertes:vAlerts,controles:vCtl,rapports:vRpt,portefeuille:vPort,parametres:vParams,acces:vAcces,donnees:vData,aide:vHelp,entity:vEntity,detail:vDetail}[view.name]||vDash;
  V();
 }
@@ -486,7 +490,7 @@ function vDash(){setTitle('Tableau de bord');const P=S.params,f=view.dash;
 /* ---------- Vue : alertes ---------- */
 function vAlerts(){setTitle('Alertes & échéances');const T1=S.params.T1;
  const cnt=t=>{const a=ALERTS.filter(x=>x.t===t);return{n:a.length,r:a.filter(x=>x.lv==='Rouge').length,o:a.filter(x=>x.lv==='Orange').length,y:a.filter(x=>x.lv==='Jaune').length,g:a.filter(x=>x.lv==='Vert').length}};
- const f=view.f;const L=ALERTS.filter(a=>!f||String(a.t)===f||a.lv===f);
+ const f=view.f;const L=ALERTS.filter(a=>!f||String(a.t)===f||a.lv===f).filter(a=>!isRO()||roEnts().has(a.e));
  $('#main').innerHTML=`<div class="card"><h3>Synthèse (horizon de surveillance : ${T1} jours)</h3><div class="scroll"><table class="t"><thead><tr><th>N°</th><th>Type d’alerte</th><th>Total</th><th>Rouge</th><th>Orange</th><th>Jaune</th><th>Vert</th></tr></thead><tbody>
  ${ATYPES.map((l,i)=>{const c=cnt(i+1);return `<tr data-af="${i+1}"><td>${i+1}</td><td>${esc(l)}</td><td><b>${c.n}</b></td><td>${c.r?`<span class="bd r">${c.r}</span>`:''}</td><td>${c.o?`<span class="bd o">${c.o}</span>`:''}</td><td>${c.y?`<span class="bd y">${c.y}</span>`:''}</td><td>${c.g?`<span class="bd g">${c.g}</span>`:''}</td></tr>`}).join('')}
  </tbody></table></div><p class="mute" style="font-size:13px">Rouge : échéance dépassée · Orange : ≤ ${S.params.orange} j · Jaune : ≤ ${S.params.jaune} j · Vert : au-delà. Délais internes paramétrables (non officiels).</p></div>
@@ -497,7 +501,7 @@ function vAlerts(){setTitle('Alertes & échéances');const T1=S.params.T1;
 }
 
 /* ---------- Vue : contrôles ---------- */
-function vCtl(){setTitle('Contrôles qualité');const L=controls();const bad=L.filter(c=>c.items.length).length;
+function vCtl(){setTitle('Contrôles qualité');let L=controls();if(isRO()){const E=roEnts();L=L.map(c=>({l:c.l,items:c.items.filter(x=>E.has(x.e))})).filter(c=>c.items.length||c.l.startsWith('Dossiers')||c.l.startsWith('Documents')||c.l.startsWith('AMM')||c.l.startsWith('Dates')||c.l.startsWith('Lignes'))}const bad=L.filter(c=>c.items.length).length;
  $('#main').innerHTML=`<div class="card"><h3>${bad} contrôle${bad>1?'s':''} sur ${L.length} signalent des anomalies</h3>
  ${L.map((c,i)=>`<details class="ctl" ${c.items.length&&i<0?'open':''}><summary><b>${i+1}.</b><span>${esc(c.l)}</span>${c.items.length?`<span class="bd r" style="flex:none">${c.items.length}</span>`:'<span class="bd g" style="flex:none">OK</span>'}</summary>
  ${c.items.length?`<table class="t" style="margin:6px 0 4px"><tbody>${c.items.map(x=>`<tr data-go="${x.e}|${esc(x.id)}"><td class="id">${esc(x.id)}</td><td>${esc(ENT[x.e].s)}</td><td>${esc(x.x)}</td></tr>`).join('')}</tbody></table>`:''}</details>`).join('')}</div>`}
@@ -521,7 +525,7 @@ function vRpt(){setTitle('Rapports');const{e,rows,cols}=rptRows();const isLab=vi
 function vPort(){setTitle('Portefeuille par demandeur');
  const D=S.data.DEMANDEURS||[];
  $('#main').innerHTML=D.map(d=>{const ds=(S.data.REGISTRE_AMM||[]).filter(r=>r.C===d.A);const prods=(S.data.PRODUITS||[]).filter(p=>p.S===d.A);
-  return `<div class="card"><h3><a href="#" data-go="DEMANDEURS|${esc(d.A)}">${esc(d.B)}</a></h3>
+  return `<div class="card"><h3>${isRO()?esc(d.B):`<a href="#" data-go="DEMANDEURS|${esc(d.A)}">${esc(d.B)}</a>`}</h3>
   <div class="kpis"><div class="kpi"><b>${prods.length}</b><span>Produits</span></div><div class="kpi"><b>${ds.length}</b><span>Dossiers AMM</span></div><div class="kpi"><b>${ds.filter(r=>r.__c.AG==='Oui').length}</b><span>Dossiers actifs</span></div><div class="kpi"><b>${ds.filter(r=>['Approuvé','Clôturé'].includes(r.__c.AF)).length}</b><span>Approuvés / clôturés</span></div><div class="kpi ${d.__c.W!=='Oui'?'al':''}"><b>${d.__c.W==='Oui'?'Oui':'Non'}</b><span>Mandat valide</span></div></div>
   ${tableHTML('REGISTRE_AMM',ds,['A','H','I','F','AE','AC','AP','AX','AK'])}</div>`}).join('')||'<p class="empty">Aucun demandeur.</p>';bindRows()}
 
