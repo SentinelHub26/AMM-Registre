@@ -49,7 +49,7 @@ header.top{display:flex;align-items:center;gap:12px;padding:12px 22px;background
 .kpi{border-top:3px solid color-mix(in srgb,var(--cur,#8fd3ff) 70%,transparent)}
 .card h3{border-left:4px solid var(--cur,#8fd3ff);padding-left:9px}
 .btn.p{box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--cur,#8fd3ff) 80%,transparent)}
-header.top h1{margin:0;font-size:19px;font-weight:600;flex:1}
+header.top h1{margin:0;font-size:19px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header.top small{color:var(--mute);font-size:13px}
 #burger{display:none;border:0;background:var(--sea);color:#fff;border-radius:8px;width:44px;height:40px;font-size:20px;cursor:pointer}
 main{padding:22px;max-width:1400px}
@@ -63,7 +63,7 @@ main{padding:22px;max-width:1400px}
  <a href="#" id="outSide" hidden style="margin-top:18px;border:1px solid #1f4266"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff9ab4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span style="flex:1;margin-left:8px">Se déconnecter</span></a>
 </nav>
 <div>
-<header class="top"><button id="burger" aria-label="Menu">☰</button><h1 id="ttl">Tableau de bord</h1><small id="syncInfo"></small><button id="instBtn" class="btn p" hidden style="display:none;align-items:center;gap:6px;min-height:40px;padding:6px 12px"><img src="icon-192.png" alt="" width="24" height="24" style="border-radius:6px">Installer</button><button id="outBtn" class="btn" hidden style="display:none;align-items:center;gap:6px;min-height:40px;padding:6px 12px" title="Se déconnecter (verrouiller l’application)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="outl">Déconnexion</span></button></header>
+<header class="top"><button id="burger" aria-label="Menu">☰</button><h1 id="ttl">Tableau de bord</h1><small id="syncInfo"></small><span id="whoChip" class="whochip" title=""></span><button id="instBtn" class="btn p" hidden style="display:none;align-items:center;gap:6px;min-height:40px;padding:6px 12px"><img src="icon-192.png" alt="" width="24" height="24" style="border-radius:6px">Installer</button><button id="outBtn" class="btn" hidden style="display:none;align-items:center;gap:6px;min-height:40px;padding:6px 12px" title="Se déconnecter (verrouiller l’application)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="outl">Déconnexion</span></button></header>
 <style>
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 .btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 14px;cursor:pointer;min-height:40px;font-weight:500}
@@ -136,6 +136,9 @@ td.cl{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
 .fg label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
 .fg label.wide{grid-column:1/-1}
+.av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:19px;color:#0a2540;background:linear-gradient(135deg,var(--cur,#8fd3ff),#c4a7ff);flex:none}
+.whochip{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#0a2540;background:linear-gradient(135deg,var(--cur,#8fd3ff),#c4a7ff);flex:none}
+.whochip:empty{display:none}
 .fg label.miss{color:var(--red);font-weight:600}.fg label.miss .f{border:2px solid var(--red);background:color-mix(in srgb,var(--red) 6%,var(--card))}
 .miss-note{background:color-mix(in srgb,var(--red) 12%,var(--card));color:light-dark(#9b1c22,#ff9a9e);border-radius:8px;padding:8px 12px;margin:-4px 0 14px;font-size:14px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--sea);color:#fff;padding:10px 18px;border-radius:10px;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.3)}
@@ -396,7 +399,7 @@ async function bulkReplace(data,cfg,prog){
   for(const e in data)for(const r of data[e]){await db.doc(docId(e,r.A)).set({ent:e,d:JSON.stringify(stripCalc(r))});prog&&prog(++n,tot)}}
  else{if(cfg)Object.assign(S,cfg);S.data=clone(data);saveLocal();refresh()}}
 function nextId(e){const m=ENT[e];let mx=0;for(const r of S.data[e]||[]){const n=parseInt(String(r.A).replace(m.p,''));if(n>mx)mx=n}return m.p+String(mx+1).padStart(m.n,'0')}
-async function logJ(ent,id,act,det){if(ent==='JOURNAL'||isRO())return;const r={A:nextId('JOURNAL'),B:nowStamp(),C:S.params.utilisateur||'—',D:ent,E:id,F:act,G:det||''};(S.data.JOURNAL=S.data.JOURNAL||[]).push(r);await putRec('JOURNAL',r)}
+async function logJ(ent,id,act,det){if(ent==='JOURNAL'||isRO())return;const r={A:nextId('JOURNAL'),B:nowStamp(),C:whoName(),D:ent,E:id,F:act,G:det||''};(S.data.JOURNAL=S.data.JOURNAL||[]).push(r);await putRec('JOURNAL',r)}
 
 function initLocal(){mode='local';let st=null;try{st=JSON.parse(localStorage.getItem(LSKEY)||'null')}catch(e){}
  S=st&&st.data?st:clone(SEED);for(const e in ENT)S.data[e]=S.data[e]||[];for(const k in SEED.params)if(!(k in S.params))S.params[k]=SEED.params[k];refresh()}
@@ -432,7 +435,7 @@ function fromHash(){const h=(location.hash||'').slice(1);if(!h)return;for(const 
 function refresh(){computeAll();render()}
 function render(){
  if(mode==='db'&&!dbReady)return;
- renderNav();
+ renderNav();try{whoHeader()}catch(e){}
  const pRef=S.params.dateOverride?` (forcée)`:'';
  $('#syncInfo').textContent=`Situation au ${fmtD(fromDn(TD))}${pRef} · ${mode==='db'?'base partagée':'données sur cet appareil'}`;syncStatus();
  const V={dashboard:vDash,alertes:vAlerts,controles:vCtl,rapports:vRpt,portefeuille:vPort,parametres:vParams,donnees:vData,aide:vHelp,entity:vEntity,detail:vDetail}[view.name]||vDash;
@@ -461,7 +464,7 @@ function vDash(){setTitle('Tableau de bord');const P=S.params,f=view.dash;
  const hb=(o,m,pk)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="hb"><span>${esc(k)}</span><div class="tr"><div class="${pk?'pk':''}" style="width:${v/m*100}%"></div></div><b>${v}</b></div>`).join('')||'<p class="empty">Aucun dossier</p>';
  const top=ALERTS.slice(0,8);
  const nTot=Object.entries(S.data).filter(([e])=>e!=='JOURNAL').reduce((s,[,a])=>s+a.length,0);
- $('#main').innerHTML=`${STANDALONE?installCard():''}${mode==='db'&&dbEmpty?banner():''}${mode==='local'&&!nTot?`<div class="ban"><b>Bienvenue.</b> Cet appareil ne contient pas encore de données. Pour retrouver le registre déjà enregistré, connectez-le à la base partagée (Google Sheets) : scannez le QR code affiché sur l’appareil administrateur, ou saisissez l’URL et la clé. Sinon, importez le classeur Excel ou une sauvegarde .json.<div class="bar" style="margin:10px 0 0">${STANDALONE?'<button class="btn p" id="wScan">Scanner le QR code de connexion</button><a class="btn" href="#donnees" data-k="donnees" style="text-decoration:none">Saisir l’URL et la clé</a>':''}<a class="btn" href="#donnees" data-k="donnees" style="text-decoration:none">Importer un fichier</a></div></div>`:''}
+ $('#main').innerHTML=`${whoCard()}${STANDALONE?installCard():''}${mode==='db'&&dbEmpty?banner():''}${mode==='local'&&!nTot?`<div class="ban"><b>Bienvenue.</b> Cet appareil ne contient pas encore de données. Pour retrouver le registre déjà enregistré, connectez-le à la base partagée (Google Sheets) : scannez le QR code affiché sur l’appareil administrateur, ou saisissez l’URL et la clé. Sinon, importez le classeur Excel ou une sauvegarde .json.<div class="bar" style="margin:10px 0 0">${STANDALONE?'<button class="btn p" id="wScan">Scanner le QR code de connexion</button><a class="btn" href="#donnees" data-k="donnees" style="text-decoration:none">Saisir l’URL et la clé</a>':''}<a class="btn" href="#donnees" data-k="donnees" style="text-decoration:none">Importer un fichier</a></div></div>`:''}
  <section class="hero"><div><h2>${R.length} dossier${R.length>1?'s':''} AMM suivis, dont ${R.filter(r=>r.__c.AG==='Oui').length} actifs${late?` et ${late} en retard`:''}</h2>
  <p>${esc(P.repLocal)} · ${esc(P.pays)} · ${esc(P.autorite)}</p>
  <p style="margin-top:10px;font-size:13px">Le représentant local est un intermédiaire et coordinateur : les décisions relèvent de l’autorité.</p></div>
@@ -477,7 +480,7 @@ function vDash(){setTitle('Tableau de bord');const P=S.params,f=view.dash;
  <div class="card"><h3>Dossiers par fabricant</h3>${hb(byFab,Math.max(1,...Object.values(byFab)),true)}</div>
  </div>`;
  for(const[id,k]of[['fDem','dem'],['fStat','stat'],['fCat','cat'],['fAn','an']])$('#'+id).onchange=e=>{view.dash[k]=e.target.value;vDash()};
- if($('#seedBtn'))$('#seedBtn').onclick=seedDb;if($('#wScan'))$('#wScan').onclick=scanQR;if($('#instCard'))$('#instCard').onclick=doInstall;bindRows();
+ if($('#seedBtn'))$('#seedBtn').onclick=seedDb;if($('#wScan'))$('#wScan').onclick=scanQR;if($('#instCard'))$('#instCard').onclick=doInstall;bindWho();bindRows();
 }
 
 /* ---------- Vue : alertes ---------- */
@@ -808,6 +811,22 @@ async function scanQR(){try{await loadScript('jsQR.js')}catch(e){toast('Lecteur 
 const BOOT_CONNECT=STANDALONE&&applyConnect(location.hash);
 if(BOOT_CONNECT){try{history.replaceState(null,'',location.pathname)}catch(e){}}
 
+/* ---------- Utilisateur connecté ---------- */
+const WHO={name:'',role:'',since:Date.now(),claude:false};
+function localName(){return (S.params&&S.params.utilisateur)||''}
+function whoName(){return WHO.claude?(WHO.name||'Vous'):(localName()||'Utilisateur non nommé')}
+function whoRole(){if(WHO.claude)return WHO.role||'Utilisateur';if(!syncOn())return 'Utilisateur de cet appareil (non synchronisé)';return SY.role==='lecteur'?'Consultation':'Administrateur'}
+const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'?';
+function hhmm(t){const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function whoCard(){const n=whoName(),r=whoRole();const rc=/Consultation/.test(r)?'o':/Administrateur|Propriétaire|Éditeur/.test(r)?'g':'';
+ const dev=/android|iphone|ipad|mobile/i.test(navigator.userAgent)?'Téléphone / tablette':'Ordinateur';
+ return `<div class="card who" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div class="av" aria-hidden="true">${esc(initials(n))}</div><div style="flex:1 1 220px"><div class="mute" style="font-size:13px">Connecté</div><div style="font-size:19px;font-weight:600;line-height:1.25">${esc(n)}</div><div style="margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="bd ${rc}">${esc(r)}</span><span class="mute" style="font-size:13px">Session ouverte à ${hhmm(WHO.since)} · ${dev}${STANDALONE&&syncOn()&&SY.last?' · Dernière synchro '+esc(SY.last.slice(11)):''}</span></div></div>${!WHO.claude?`<button class="btn s" id="whoEdit">${localName()?'Modifier le nom':'Indiquer mon nom'}</button>`:''}${STANDALONE?'<button class="btn s" id="whoOut">Se déconnecter</button>':''}</div>`}
+function bindWho(){if($('#whoEdit'))$('#whoEdit').onclick=askName;if($('#whoOut'))$('#whoOut').onclick=logout}
+function askName(){$('#modalRoot').innerHTML=`<div class="modal" id="mdl"><form class="box" id="nmF" style="max-width:440px"><h3>Votre nom</h3><p class="mute" style="font-size:14px">Affiché sur la page d’accueil et enregistré dans le journal pour chaque modification faite depuis cet appareil.</p><label class="fg" style="display:block" for="nmI"><input class="f" id="nmI" maxlength="60" autocomplete="name" value="${esc(localName())}" placeholder="Prénom et nom" required></label><div class="bar" style="justify-content:flex-end;margin:14px 0 0"><button type="button" class="btn" id="cx">Plus tard</button><button class="btn p">Enregistrer</button></div></form></div>`;
+ $('#cx').onclick=closeForm;$('#nmF').onsubmit=ev=>{ev.preventDefault();const v=$('#nmI').value.trim();if(!v)return;S.params.utilisateur=v;saveLocal();closeForm();toast('Bonjour '+v);render()};setTimeout(()=>$('#nmI').focus(),40)}
+function whoHeader(){const h=document.getElementById('whoChip');if(!h)return;h.textContent=initials(whoName());h.title=whoName()+' – '+whoRole()}
+(async()=>{if(STANDALONE)return;try{const u=await window.claude?.use?.('user');if(!u)return;WHO.claude=true;const me=await u.me().catch(()=>null);WHO.name=(me&&me.name)||'';const own=await u.isOwner().catch(()=>false);const ed=own?true:await u.canEdit().catch(()=>false);WHO.role=own?'Propriétaire':ed?'Éditeur':'Lecteur';render()}catch(e){}})();
+
 /* ---------- Verrou PIN (version installable) ---------- */
 const PINKEY='amm-registre-pin';let hiddenAt=0;
 async function hashPin(p){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('amm-registre|'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'x'+btoa(p)}}
@@ -834,8 +853,8 @@ function pinScreen(kind){const old=document.getElementById('pinOv');if(old)old.r
  if(!set)ov.querySelector('#pinLost').onclick=()=>{msg.innerHTML='Le code ne peut pas être récupéré. Pour le réinitialiser, il faut <b>effacer toutes les données</b> de l’application sur ce téléphone (vous pourrez ensuite réimporter une sauvegarde .json ou le classeur).<br><button type="button" id="pinWipe" class="btn d" style="margin-top:10px;background:#fff">Effacer les données et réinitialiser</button>';ov.querySelector('#pinWipe').onclick=()=>{try{localStorage.removeItem(PINKEY);localStorage.removeItem(LSKEY)}catch(e){}location.reload()}};
  ov.querySelector('#pinF').onsubmit=async ev=>{ev.preventDefault();const a=i1.value.trim();
   if(set&&(!a.startsWith('DKT')||a.length<6||a.length>20||/\s/.test(a))){msg.innerHTML=!a.startsWith('DKT')?'Le code doit commencer par <b>DKT</b> (en majuscules).':'Le code doit comporter de 6 à 20 caractères (DKT + au moins 3), sans espace.';return}
-  if(set){if(ov.querySelector('#pin2').value.trim()!==a){msg.textContent='Les deux codes ne correspondent pas.';return}try{localStorage.setItem(PINKEY,await hashPin(a));localStorage.setItem('amm-pin-dkt','1')}catch(e){}ov.remove();toast('Code d’accès enregistré')}
-  else{if(await hashPin(a)===getPin()){ov.remove();let ok=false;try{ok=localStorage.getItem('amm-pin-dkt')==='1'}catch(e){}if(!ok)pinScreen('upgrade')}else{msg.textContent='Code incorrect.';i1.value='';i1.focus()}}}}
+  if(set){WHO.since=Date.now();if(ov.querySelector('#pin2').value.trim()!==a){msg.textContent='Les deux codes ne correspondent pas.';return}try{localStorage.setItem(PINKEY,await hashPin(a));localStorage.setItem('amm-pin-dkt','1')}catch(e){}ov.remove();toast('Code d’accès enregistré');render();if(!localName())setTimeout(askName,250)}
+  else{if(await hashPin(a)===getPin()){ov.remove();WHO.since=Date.now();render();if(!localName())setTimeout(askName,250);let ok=false;try{ok=localStorage.getItem('amm-pin-dkt')==='1'}catch(e){}if(!ok)pinScreen('upgrade')}else{msg.textContent='Code incorrect.';i1.value='';i1.focus()}}}}
 
 /* ---------- Démarrage ---------- */
 document.addEventListener('click',ev=>{const a=ev.target.closest('a[data-k]');if(a){ev.preventDefault();go(a.dataset.k)}});
