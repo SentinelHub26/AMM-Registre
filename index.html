@@ -79,11 +79,15 @@ textarea.f{min-height:80px;resize:vertical}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
 .card h3{margin:0 0 10px;font-size:16px}
 table.t{width:100%;border-collapse:collapse;font-size:14px}
-table.t th{text-align:left;font-weight:600;color:var(--mute);font-size:12.5px;padding:8px;border-bottom:2px solid var(--line);white-space:nowrap;cursor:pointer}
+table.t th{text-align:left;font-weight:600;color:var(--mute);font-size:12.5px;padding:8px;border-bottom:2px solid var(--line);white-space:normal;min-width:70px;vertical-align:bottom;cursor:pointer}
 table.t td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 table.t tbody tr{cursor:pointer}
 table.t tbody tr:hover{background:var(--soft)}
-td.cl{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td.cl{min-width:220px;max-width:460px;white-space:normal;overflow-wrap:anywhere}
+table.t td{overflow-wrap:break-word}
+table.t .bd{white-space:normal;line-height:1.3}
+.rn{display:block;font-size:12.5px;line-height:1.3;color:var(--mute);max-width:170px;overflow-wrap:anywhere}
+.scroll{background:linear-gradient(to right,var(--card) 30%,transparent),linear-gradient(to left,var(--card) 30%,transparent) 100% 0,radial-gradient(farthest-side at 0 50%,rgba(0,0,0,.22),transparent),radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.22),transparent) 100% 0;background-repeat:no-repeat;background-size:40px 100%,40px 100%,14px 100%,14px 100%;background-attachment:local,local,scroll,scroll}
 .bd{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12.5px;font-weight:600;white-space:nowrap;background:var(--soft)}
 .bd.r{background:color-mix(in srgb,var(--red) 18%,transparent);color:light-dark(#b3242a,#ff8a8e)}
 .bd.o{background:color-mix(in srgb,var(--org) 20%,transparent);color:light-dark(#a4550c,#ffb470)}
@@ -378,7 +382,7 @@ function disp(e,r,k,html=true){
  if(!html)return String(v);
  if(k==='A')return `<span class="id">${esc(v)}</span>`;
  if(f&&f.t==='url'&&v)return /^https?:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener">Ouvrir ▸</a>`:esc(v);
- if(f&&f.t==='ref'&&v){const t=IDX[f.ref]?.[v];return `<span class="id">${esc(v)}</span>${t?' <span class="mute">'+esc(String(ENT[f.ref].name(t)||'').slice(0,50))+'</span>':' <span class="bd r">introuvable</span>'}`}
+ if(f&&f.t==='ref'&&v){const t=IDX[f.ref]?.[v];return `<span class="id">${esc(v)}</span>${t?'<span class="rn">'+esc(String(ENT[f.ref].name(t)||'').replace(/ – DKT International Burundi$/,''))+'</span>':' <span class="bd r">introuvable</span>'}`}
  const isList=f&&(f.t==='list');const isCalc=!f;
  if((isList||isCalc)&&typeof v==='string'&&badgeCls(v)&&(isCalc||/^Statut|Réponse reçue|Document reçu|Niveau/.test(label(e,k))))return `<span class="bd ${badgeCls(v)}">${esc(v)}</span>`;
  return esc(v);
