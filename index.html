@@ -28,18 +28,27 @@ a{color:light-dark(#1560b8,var(--sky))}
 <body>
 <style>
 .app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
-nav.side{background:var(--sea);color:#dce9f6;padding:18px 12px 30px;position:sticky;top:0;height:100vh;overflow-y:auto}
+nav.side{background:linear-gradient(180deg,#0d2c4d 0%,#0a2540 45%,#071c31 100%);color:#dce9f6;padding:18px 12px 30px;position:sticky;top:0;height:100vh;overflow-y:auto}
 .brand{padding:4px 8px 16px;border-bottom:1px solid #1f4266;margin-bottom:10px}
 .brand b{display:block;font-size:22px;font-weight:300;color:#fff;line-height:1.1}
 .brand span{font-size:12.5px;color:var(--sky)}
-nav.side h4{margin:16px 8px 4px;font-size:12px;font-weight:600;color:#7fa3c6}
-nav.side a{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 10px;border-radius:8px;color:#dce9f6;text-decoration:none;font-size:14.5px}
-nav.side a:hover{background:#12355a}
-nav.side a.on{background:var(--sky);color:var(--sea);font-weight:600}
-nav.side a i{font-style:normal;font-size:12px;background:#1f4266;color:#fff;border-radius:10px;padding:0 7px}
+nav.side h4{margin:18px 8px 6px;font-size:12px;font-weight:700;color:var(--gc);display:flex;align-items:center;gap:8px}
+nav.side h4::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--gc),transparent);opacity:.45}
+.g1{--gc:#8fd3ff}.g2{--gc:#ffb454}.g3{--gc:#6fdc9f}.g4{--gc:#c4a7ff}
+nav.side a{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;color:#dce9f6;text-decoration:none;font-size:14.5px;border-left:3px solid transparent;transition:background .15s,border-color .15s}
+nav.side a .dot{width:8px;height:8px;border-radius:50%;background:var(--gc);flex:none;opacity:.85}
+nav.side a .lb{flex:1}
+nav.side a:hover{background:color-mix(in srgb,var(--gc) 14%,transparent);border-left-color:color-mix(in srgb,var(--gc) 60%,transparent)}
+nav.side a.on{background:var(--gc);color:#0a2540;font-weight:700;border-left-color:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--gc) 35%,transparent)}
+nav.side a.on .dot{background:#0a2540}
+nav.side a i{font-style:normal;font-size:12px;background:color-mix(in srgb,var(--gc) 22%,#0a2540);color:#fff;border-radius:10px;padding:0 7px}
 nav.side a.on i{background:var(--sea)}
 nav.side a i.r{background:var(--pink)}
-header.top{display:flex;align-items:center;gap:12px;padding:12px 22px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header.top{display:flex;align-items:center;gap:12px;padding:12px 22px;background:var(--card);border-bottom:3px solid var(--cur,#8fd3ff);position:sticky;top:0;z-index:5;transition:border-color .2s}
+.secchip{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:10px;margin-right:10px;vertical-align:middle;background:color-mix(in srgb,var(--cur,#8fd3ff) 22%,var(--card));color:light-dark(color-mix(in srgb,var(--cur,#8fd3ff) 45%,#0a2540),var(--cur,#8fd3ff))}
+.kpi{border-top:3px solid color-mix(in srgb,var(--cur,#8fd3ff) 70%,transparent)}
+.card h3{border-left:4px solid var(--cur,#8fd3ff);padding-left:9px}
+.btn.p{box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--cur,#8fd3ff) 80%,transparent)}
 header.top h1{margin:0;font-size:19px;font-weight:600;flex:1}
 header.top small{color:var(--mute);font-size:13px}
 #burger{display:none;border:0;background:var(--sea);color:#fff;border-radius:8px;width:44px;height:40px;font-size:20px;cursor:pointer}
@@ -411,7 +420,9 @@ const NAV=[['Pilotage',[['dashboard','Tableau de bord'],['alertes','Alertes & é
  ['Référentiels',['DEMANDEURS','LABORATOIRES','FABRICANTS','PRODUITS','MANDATS','PAYS','LIENS_DEM_LABO','LIENS_PROD_FAB'].map(e=>['e:'+e,ENT[e].l])],
  ['Administration',[['parametres','Paramètres & listes'],['e:JOURNAL','Journal'],['donnees','Import / export'],['aide','Aide']]]];
 function renderNav(){const cur=view.name==='entity'||view.name==='detail'?'e:'+view.ent:view.name;const nA=ALERTS.length,nR=ALERTS.filter(a=>a.lv==='Rouge').length;
- $('#navlinks').innerHTML=NAV.map(([g,items])=>`<h4>${g}</h4>`+items.map(([k,l])=>{let b='';if(k==='alertes'&&nA)b=`<i class="${nR?'r':''}">${nA}</i>`;else if(k.startsWith('e:')&&k!=='e:JOURNAL')b=`<i>${(S.data[k.slice(2)]||[]).length}</i>`;return `<a href="#${k.replace('e:','').replace(/_/g,'-')}" data-k="${k}" class="${cur===k?'on':''}">${esc(l)}${b}</a>`}).join('')).join('');
+ const GC={'Pilotage':['g1','#8fd3ff'],'Dossiers':['g2','#ffb454'],'Référentiels':['g3','#6fdc9f'],'Administration':['g4','#c4a7ff']};let curC='#8fd3ff',curG='Pilotage';
+ $('#navlinks').innerHTML=NAV.map(([g,items])=>`<div class="${GC[g][0]}"><h4>${g}</h4>`+items.map(([k,l])=>{if(cur===k||(cur==='e:'+k)){curC=GC[g][1];curG=g}let b='';if(k==='alertes'&&nA)b=`<i class="${nR?'r':''}">${nA}</i>`;else if(k.startsWith('e:')&&k!=='e:JOURNAL')b=`<i>${(S.data[k.slice(2)]||[]).length}</i>`;return `<a href="#${k.replace('e:','').replace(/_/g,'-')}" data-k="${k}" class="${cur===k?'on':''}"><span class="dot"></span><span class="lb">${esc(l)}</span>${b}</a>`}).join('')+'</div>').join('');
+ document.documentElement.style.setProperty('--cur',curC);NAVG=curG;
  $('#brandSub').textContent=S.params.repLocal||'Gestion réglementaire'}
 function go(k,id){view.q='';view.f='';view.sort=null;if(k.startsWith('e:')){view.name='entity';view.ent=k.slice(2)}else view.name=k;if(id){view.name='detail';view.id=id}
  const h=view.name==='detail'?view.ent+'-'+view.id:view.name==='entity'?view.ent:view.name;try{history.replaceState(null,'','#'+h.replace(/_/g,'-').replace(/[^A-Za-z0-9-]/g,''))}catch(e){}snapHot()
@@ -427,7 +438,8 @@ function render(){
  const V={dashboard:vDash,alertes:vAlerts,controles:vCtl,rapports:vRpt,portefeuille:vPort,parametres:vParams,donnees:vData,aide:vHelp,entity:vEntity,detail:vDetail}[view.name]||vDash;
  V();
 }
-function setTitle(t){$('#ttl').textContent=t;document.title=t+' – AMM';if(typeof applyRole==='function'&&STANDALONE)applyRole()}
+let NAVG='Pilotage';
+function setTitle(t){$('#ttl').innerHTML=`<span class="secchip">${esc(NAVG)}</span>`;$('#ttl').append(document.createTextNode(t));document.title=t+' – AMM';if(typeof applyRole==='function'&&STANDALONE)applyRole()}
 
 /* ---------- Vue : tableau de bord ---------- */
 function vDash(){setTitle('Tableau de bord');const P=S.params,f=view.dash;
