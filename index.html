@@ -126,6 +126,8 @@ td.cl{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
 .fg label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
 .fg label.wide{grid-column:1/-1}
+.fg label.miss{color:var(--red);font-weight:600}.fg label.miss .f{border:2px solid var(--red);background:color-mix(in srgb,var(--red) 6%,var(--card))}
+.miss-note{background:color-mix(in srgb,var(--red) 12%,var(--card));color:light-dark(#9b1c22,#ff9a9e);border-radius:8px;padding:8px 12px;margin:-4px 0 14px;font-size:14px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--sea);color:#fff;padding:10px 18px;border-radius:10px;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .ban{background:color-mix(in srgb,var(--sky) 25%,var(--card));border:1px solid var(--sky);border-radius:12px;padding:14px;margin-bottom:16px}
 details.ctl{border-bottom:1px solid var(--line);padding:8px 0}
@@ -259,12 +261,29 @@ function computeAll(){
   c.dIn=(c.AG==='Oui'&&c.AJ)?num(P.dInact)-(TD-dn(c.AJ)):null;
   const ds=[c.dInc,c.dTr,c.dIn].filter(x=>x!=null);c.AX=c.AG!=='Oui'?'—':c.AO==='Oui'?'Rouge':!ds.length?'Vert':level(Math.min(...ds));
   const o=dn(r.O),pp=dn(r.P),t=dn(r.T),u=dn(r.U),w=dn(r.W);
-  c.AW=c.D.startsWith('⚠')||!r.C?'⚠ Demandeur introuvable':c.H.startsWith('⚠')||!r.G?'⚠ Produit introuvable':c.J.startsWith('⚠')?'⚠ Fabricant non identifié':((pp&&o&&pp<o)||(t&&pp&&t<pp)||(u&&t&&u<t)||(w&&u&&w<u))?'⚠ Dates incohérentes':(r.W&&!r.V)?'⚠ Dépôt sans référence officielle':'OK'}
+  c.AW=c.D.startsWith('⚠')||!r.C?'⚠ Demandeur introuvable':c.H.startsWith('⚠')||!r.G?'⚠ Produit introuvable':c.J.startsWith('⚠')?'⚠ Fabricant non identifié':((pp&&o&&pp<o)||(t&&pp&&t<pp)||(u&&t&&u<t)||(w&&u&&w<u))?'⚠ Dates incohérentes':(r.W&&!r.V)?'⚠ Dépôt sans référence officielle':'OK';
+  const fx=[];if(!r.C||c.D.startsWith('⚠'))fx.push({t:'Choisir le demandeur du dossier',e:'REGISTRE_AMM',id:r.A,k:['C']});
+  if(!r.G||c.H.startsWith('⚠'))fx.push({t:'Choisir le produit du dossier',e:'REGISTRE_AMM',id:r.A,k:['G']});
+  else if(c.J.startsWith('⚠')||!c.J)fx.push({t:'Renseigner le fabricant du produit',e:'PRODUITS',id:r.G,k:['T']});
+  if(c.AW==='⚠ Dates incohérentes')fx.push({t:'Corriger les dates (constitution ≤ validation ≤ transmission ≤ dépôt)',e:'REGISTRE_AMM',id:r.A,k:['O','P','T','U','W']});
+  if(r.W&&!r.V)fx.push({t:'Saisir la référence officielle de dépôt',e:'REGISTRE_AMM',id:r.A,k:['V']});
+  if(!r.AE)fx.push({t:'Saisir le statut réglementaire',e:'REGISTRE_AMM',id:r.A,k:['AE']});
+  c.fix=fx}
  // Produits (partie 2)
  for(const r of D('PRODUITS')){const c=r.__c;const decs=D('DECISIONS_AMM').filter(x=>x.C===r.A);const n=D('REGISTRE_AMM').filter(x=>x.G===r.A).length;c.Y=n;c.W=decs.length?decs[0].__c.W:n?"En cours d'enregistrement":'Non soumis';c.AP=decs.length?decs[0].D||'':'';const mx=Math.max(0,...decs.map(x=>dn(x.H)||0));c.AQ=mx?fromDn(mx):'';c.AR=mx?mx-TD:'';
-  const an=[];if(c.AS>0)an.push(c.AS+' champ(s) obligatoire(s) manquant(s)');if(c.U.startsWith('⚠'))an.push('demandeur introuvable');if(c.V.startsWith('⚠'))an.push('fabricant introuvable');if(c.AL.startsWith('⚠'))an.push('laboratoire titulaire introuvable');if(c.AU==='Oui')an.push('doublon possible');if(['Expiré','Non renseigné'].includes(c.AO))an.push('GMP '+c.AO.toLowerCase());c.AV=an.length?'⚠ '+an.join('; '):'OK'}
+  const an=[];if(c.AS>0)an.push(c.AS+' champ(s) obligatoire(s) manquant(s)');if(c.U.startsWith('⚠'))an.push('demandeur introuvable');if(c.V.startsWith('⚠'))an.push('fabricant introuvable');if(c.AL.startsWith('⚠'))an.push('laboratoire titulaire introuvable');if(c.AU==='Oui')an.push('doublon possible');if(['Expiré','Non renseigné'].includes(c.AO))an.push('GMP '+c.AO.toLowerCase());c.AV=an.length?'⚠ '+an.join('; '):'OK';
+  const fx=[],REQ=['B','C','D','E','F','G','H','I','J','K','L','N','O','Q','R','S','T','AA','AB'],miss=REQ.filter(k=>!r[k]);
+  if(miss.length)fx.push({t:`Compléter ${miss.length} champ(s) obligatoire(s) du produit`,e:'PRODUITS',id:r.A,k:miss});
+  if(c.U.startsWith('⚠'))fx.push({t:'Choisir un demandeur valide',e:'PRODUITS',id:r.A,k:['S']});
+  if(c.V.startsWith('⚠'))fx.push({t:'Choisir un fabricant valide',e:'PRODUITS',id:r.A,k:['T']});
+  if(c.AL.startsWith('⚠'))fx.push({t:'Choisir un laboratoire titulaire valide',e:'PRODUITS',id:r.A,k:['AB']});
+  if(c.AU==='Oui')fx.push({t:'Vérifier le doublon possible (nom, dosage, forme)',e:'PRODUITS',id:r.A,k:['B','E','F']});
+  const fb=IDX.FABRICANTS[r.T];if(fb&&['Expiré','Non renseigné'].includes(c.AO))fx.push({t:`${c.AO==='Expiré'?'Mettre à jour':'Renseigner'} le certificat GMP/BPF de ${fb.B}`,e:'FABRICANTS',id:fb.A,k:['M','N','O','P','R']});
+  if(!c.AN)fx.push({t:'Lier ce produit à un fabricant / site',n:'LIENS_PROD_FAB',pre:{B:r.A,C:r.T||''}});
+  c.fix=fx}
  // Demandeurs, labos, pays
- for(const r of D('DEMANDEURS')){const c=r.__c;c.S=by('LIENS_DEM_LABO','B',r.A).length;c.T=by('PRODUITS','S',r.A).length;const ds=by('REGISTRE_AMM','C',r.A);c.U=ds.length;c.V=ds.filter(x=>x.__c.AG==='Oui').length;c.W=by('MANDATS','B',r.A).some(m=>['Valide','Expire bientôt'].includes(m.__c.R))?'Oui':'⚠ Non'}
+ for(const r of D('DEMANDEURS')){const c=r.__c;c.S=by('LIENS_DEM_LABO','B',r.A).length;c.T=by('PRODUITS','S',r.A).length;const ds=by('REGISTRE_AMM','C',r.A);c.U=ds.length;c.V=ds.filter(x=>x.__c.AG==='Oui').length;c.W=by('MANDATS','B',r.A).some(m=>['Valide','Expire bientôt'].includes(m.__c.R))?'Oui':'⚠ Non';c.fix=c.W==='Oui'?[]:[{t:'Enregistrer un mandat valide pour ce demandeur',n:'MANDATS',pre:{B:r.A}}]}
+ for(const r of D('FABRICANTS')){const c=r.__c;c.fix=['Expiré','Non renseigné'].includes(c.Q)?[{t:`${c.Q==='Expiré'?'Mettre à jour':'Renseigner'} le certificat GMP/BPF`,e:'FABRICANTS',id:r.A,k:['M','N','O','P','R']}]:[]}
  for(const r of D('LABORATOIRES')){r.__c.L=by('LIENS_DEM_LABO','C',r.A).length;r.__c.M=by('REGISTRE_AMM','E',r.A).length}
  for(const r of D('PAYS')){const c=r.__c;c.E=by('PRODUITS','Q',r.B).length;c.F=by('FABRICANTS','C',r.B).length;c.G=by('DEMANDEURS','D',r.B).length;c.H=by('PRODUITS','R',r.B).length;c.I=D('REGISTRE_AMM').filter(x=>x.__c.K===r.B).length}
  buildAlerts();
@@ -527,16 +546,18 @@ function vDetail(){const e=view.ent,m=ENT[e],r=IDX[e]?.[view.id];
  const kids=[];for(const e2 in ENT){if(e2==='JOURNAL')continue;for(const f of FIELDS(e2))if(f.t==='ref'&&f.ref===e){const rows=(S.data[e2]||[]).filter(x=>x[f.k]===r.A);kids.push({e2,f:f.k,rows})}
   if(e==='PAYS')for(const f of FIELDS(e2))if(f.t==='pays'){const rows=(S.data[e2]||[]).filter(x=>x[f.k]===r.B);if(rows.length)kids.push({e2,f:null,rows})}}
  const hist=(S.data.JOURNAL||[]).filter(j=>j.E===r.A).slice(-8).reverse();
+ const FX=r.__c.fix||[];const fixCard=FX.length?`<div class="card w" style="border-color:var(--red)"><h3>À compléter (${FX.length})</h3>${FX.map((f,i)=>`<button class="btn" data-fx="${i}" style="display:flex;width:100%;justify-content:space-between;text-align:left;margin:6px 0;border-color:color-mix(in srgb,var(--red) 45%,transparent)"><span>⚠ ${esc(f.t)}</span><b style="color:var(--red)">Saisir ▸</b></button>`).join('')}</div>`:'';
  $('#main').innerHTML=`<div class="bar noprint"><button class="btn" id="bk">◀ ${esc(m.l)}</button>${e!=='JOURNAL'?`<button class="btn p w" id="ed">Modifier</button><button class="btn w" id="dup">Dupliquer</button><button class="btn d w" id="del">Supprimer</button>`:''}</div>
  <div class="card"><h3>${esc(r.A)} · ${esc(String(m.name(r)||'').slice(0,120))}</h3><dl class="dl">${inF.map(f=>`<div class="${f.t==='textarea'?'wide':''}"><dt>${esc(f.l)}</dt><dd>${disp(e,r,f.k)}</dd></div>`).join('')}</dl>
  ${emptyF.length?`<p class="mute" style="font-size:13px;margin:12px 0 0">Champs non renseignés : ${emptyF.map(f=>esc(f.l)).join(' · ')}</p>`:''}</div>
- ${extra}
- ${cks.length?`<div class="card calc"><h3>Valeurs calculées automatiquement</h3><dl class="dl">${cks.map(k=>`<div><dt>${esc(label(e,k))}</dt><dd>${disp(e,r,k)}</dd></div>`).join('')}</dl></div>`:''}
+ ${fixCard}${extra}
+ ${cks.length?`<div class="card calc"><h3>Valeurs calculées automatiquement</h3><dl class="dl">${cks.map(k=>`<div><dt>${esc(label(e,k))}</dt><dd>${(['AV','AW','Q','W'].includes(k)&&FX.length&&badgeCls(r.__c[k])==='r')?`<button class="bd r" data-fx="0" style="border:0;cursor:pointer;font:inherit;font-weight:600;font-size:12.5px;text-align:left;white-space:normal" title="Saisir la donnée concernée">${esc(r.__c[k])} ▸</button>`:disp(e,r,k)}</dd></div>`).join('')}</dl></div>`:''}
  ${kids.map(k=>`<div class="card"><div class="bar" style="margin-bottom:6px"><h3 style="margin:0;flex:1">${esc(ENT[k.e2].l)} (${k.rows.length})</h3>${k.f?`<button class="btn s noprint w" data-add="${k.e2}|${k.f}">+ Ajouter</button>`:''}</div>${k.rows.length?tableHTML(k.e2,k.rows,ENT[k.e2].cols.filter(c=>c!==k.f)):'<p class="mute">Aucun.</p>'}</div>`).join('')}
  ${hist.length?`<div class="card"><h3>Historique</h3>${hist.map(j=>`<div class="mute" style="font-size:13.5px">${esc(j.B)} · ${esc(j.C)} · ${esc(j.F)} ${esc(j.G||'')}</div>`).join('')}</div>`:''}`;
  $('#bk').onclick=()=>go('e:'+e);
  if($('#ed')){$('#ed').onclick=()=>openForm(e,r);$('#dup').onclick=()=>{const c=stripCalc(r);delete c.A;openForm(e,null,c)};$('#del').onclick=()=>confirmDel(e,r)}
  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const[e2,f]=b.dataset.add.split('|');const pre={[f]:r.A};if(e2==='DECISIONS_AMM'&&e==='REGISTRE_AMM')pre.C=r.G;openForm(e2,null,pre)});
+ document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>runFix(FX[+b.dataset.fx]));
  if($('#genWf'))$('#genWf').onclick=()=>genWorkflow(r);if($('#genCk'))$('#genCk').onclick=()=>genChecklist(r);
  bindRows()}
 async function genWorkflow(r){if(roGuard())return;const have=new Set((S.data.WORKFLOW||[]).filter(x=>x.B===r.A).map(x=>x.D));let n=0;
@@ -554,8 +575,9 @@ function options(f,val){let arr=[];
  else if(f.t==='ref')arr=(S.data[f.ref]||[]).map(x=>[x.A,x.A+' – '+String(ENT[f.ref].name(x)||'').slice(0,70)]);
  if(val&&!arr.some(a=>a[0]===val))arr.unshift([val,val+' (hors liste)']);
  return '<option value=""></option>'+arr.map(([v,l])=>`<option value="${esc(v)}" ${v===val?'selected':''}>${esc(l)}</option>`).join('')}
+function runFix(f){if(!f)return;if(f.n){openForm(f.n,null,f.pre);return}const rec=IDX[f.e]?.[f.id];if(!rec){toast('Enregistrement introuvable');return}openForm(f.e,rec,null,f.k)}
 let FORM=null;
-function openForm(e,r,pre){if(roGuard())return;const m=ENT[e];const vals=r?stripCalc(r):{...pre};FORM={e,id:r?.A||null};
+function openForm(e,r,pre,focus){if(roGuard())return;const m=ENT[e];const vals=r?stripCalc(r):{...pre};FORM={e,id:r?.A||null};
  const fl=FIELDS(e);
  $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><form class="box" id="frm"><h3>${r?'Modifier '+esc(r.A):'Nouveau – '+esc(m.s)}</h3><div class="fg">
  ${fl.map(f=>{const v=vals[f.k]??'';const id='fld_'+f.k;let inp;
@@ -567,6 +589,7 @@ function openForm(e,r,pre){if(roGuard())return;const m=ENT[e];const vals=r?strip
   return `<label class="${f.t==='textarea'?'wide':''}" for="${id}">${esc(f.l)}${inp}</label>`}).join('')}
  </div><div class="bar" style="margin:16px 0 0;justify-content:flex-end"><button type="button" class="btn" id="cx">Annuler</button><button class="btn p" type="submit">Enregistrer</button></div></form></div>`;
  $('#cx').onclick=closeForm;$('#mdl').onclick=ev=>{if(ev.target.id==='mdl')closeForm()};
+ if(focus&&focus.length){const keys=focus.filter(k=>document.getElementById('fld_'+k));if(keys.length){$('#frm h3').insertAdjacentHTML('afterend',`<p class="miss-note">⚠ Complétez le(s) champ(s) en rouge : ${keys.map(k=>esc(FMAP[e][k]?.l||k)).join(', ')}.</p>`);for(const k of keys)document.getElementById('fld_'+k).closest('label').classList.add('miss');setTimeout(()=>{const el=document.getElementById('fld_'+keys[0]);el.scrollIntoView({block:'center'});el.focus()},60)}}
  $('#frm').onsubmit=async ev=>{ev.preventDefault();const rec=r?stripCalc(r):{};const changed=[];
   for(const f of fl){const el=document.getElementById('fld_'+f.k);let v=el.value.trim();if(f.t==='num'&&v!=='')v=parseFloat(v);const old=rec[f.k]??'';if(v===''){if(old!=='')changed.push(f.l);delete rec[f.k]}else{if(String(old)!==String(v))changed.push(f.l);rec[f.k]=v}}
   if(e==='CHECKLIST_DOCS'&&rec.D&&!rec.H){const c=S.catalogue.find(x=>x.code===rec.D);if(c)rec.H=c.requis}
@@ -574,7 +597,7 @@ function openForm(e,r,pre){if(roGuard())return;const m=ENT[e];const vals=r?strip
   const isNew=!r;if(isNew){rec.A=nextId(e);(S.data[e]=S.data[e]||[]).push(rec)}
   closeForm();
   try{await putRec(e,rec);await logJ(e,rec.A,isNew?'Création':'Modification',isNew?'':changed.slice(0,6).join(', '));toast((isNew?'Créé : ':'Enregistré : ')+rec.A);if(isNew){view.ent=e;go('e:'+e,rec.A)}else refresh()}catch(err){toast("Échec de l'enregistrement : "+(err?.message||err))}};
- setTimeout(()=>{const f=document.querySelector('#frm .f');f&&f.focus()},30)}
+ if(!(focus&&focus.length))setTimeout(()=>{const f=document.querySelector('#frm .f');f&&f.focus()},30)}
 function closeForm(){$('#modalRoot').innerHTML='';FORM=null}
 function confirmDel(e,r){if(roGuard())return;let refs=0;for(const e2 in ENT)for(const f of FIELDS(e2))if(f.t==='ref'&&f.ref===e)refs+=(S.data[e2]||[]).filter(x=>x[f.k]===r.A).length;
  const gov=['ECHANGES_AUTORITE','PAIEMENTS','DECISIONS_AMM'].includes(e);
