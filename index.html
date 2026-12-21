@@ -757,9 +757,9 @@ function getPin(){try{return localStorage.getItem(PINKEY)}catch(e){return null}}
 function pinInit(){pinScreen(getPin()?'unlock':'set');document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>5*60*1000&&getPin()&&!document.getElementById('pinOv'))pinScreen('unlock')})}
 function pinScreen(kind){const old=document.getElementById('pinOv');if(old)old.remove();const ov=document.createElement('div');ov.id='pinOv';
  ov.style.cssText='position:fixed;inset:0;z-index:100;background:#0a2540;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px';
- const set=kind==='set';const canCancel=set&&!!getPin();
+ const set=kind==='set'||kind==='upgrade';const canCancel=kind==='set'&&!!getPin();
  ov.innerHTML=`<form id="pinF" style="width:100%;max-width:340px;text-align:center"><div style="font-size:34px;font-weight:300;line-height:1.1">AMM Registre</div><p style="color:#8fd3ff;margin:6px 0 22px">${esc(S.params.repLocal||'Gestion réglementaire')}</p>
- <p id="pinMsg" style="margin:0 0 10px">${set?'Choisissez un code d’accès (4 à 20 caractères : chiffres, lettres ou mixte) pour protéger l’application sur ce téléphone':'Entrez votre code d’accès'}</p>
+ <p id="pinMsg" style="margin:0 0 10px">${set?(kind==='upgrade'?'Nouvelle règle : le code d’accès doit commencer par <b>DKT</b>. Choisissez un nouveau code (DKT suivi d’au moins 3 caractères).':'Choisissez un code d’accès commençant par <b>DKT</b>, suivi d’au moins 3 caractères (lettres, chiffres ou symboles)'):'Entrez votre code d’accès'}</p>
  <input id="pin1" class="f" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" style="text-align:center;font-size:22px;letter-spacing:4px;background:#12355a;color:#fff;border-color:#1f4266" aria-label="Code d’accès"><label style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px;font-size:13.5px;color:#b9d3ea"><input type="checkbox" id="pinNum" style="width:18px;height:18px"> Clavier numérique</label>
  ${set?'<input id="pin2" class="f" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="Confirmer" style="margin-top:10px;text-align:center;font-size:22px;letter-spacing:4px;background:#12355a;color:#fff;border-color:#1f4266" aria-label="Confirmer le code PIN">':''}
  <button class="btn" style="width:100%;margin-top:14px;background:#8fd3ff;color:#0a2540;border:0;font-weight:600">${set?'Enregistrer le PIN':'Déverrouiller'}</button>
@@ -770,9 +770,9 @@ function pinScreen(kind){const old=document.getElementById('pinOv');if(old)old.r
  if(canCancel)ov.querySelector('#pinCx').onclick=()=>ov.remove();
  if(!set)ov.querySelector('#pinLost').onclick=()=>{msg.innerHTML='Le code ne peut pas être récupéré. Pour le réinitialiser, il faut <b>effacer toutes les données</b> de l’application sur ce téléphone (vous pourrez ensuite réimporter une sauvegarde .json ou le classeur).<br><button type="button" id="pinWipe" class="btn d" style="margin-top:10px;background:#fff">Effacer les données et réinitialiser</button>';ov.querySelector('#pinWipe').onclick=()=>{try{localStorage.removeItem(PINKEY);localStorage.removeItem(LSKEY)}catch(e){}location.reload()}};
  ov.querySelector('#pinF').onsubmit=async ev=>{ev.preventDefault();const a=i1.value.trim();
-  if(a.length<4||a.length>20||/\s/.test(a)){msg.textContent='Le code doit comporter 4 à 20 caractères, sans espace.';return}
-  if(set){if(ov.querySelector('#pin2').value.trim()!==a){msg.textContent='Les deux codes ne correspondent pas.';return}try{localStorage.setItem(PINKEY,await hashPin(a))}catch(e){}ov.remove();toast('Code d’accès enregistré')}
-  else{if(await hashPin(a)===getPin())ov.remove();else{msg.textContent='Code incorrect.';i1.value='';i1.focus()}}}}
+  if(set&&(!a.startsWith('DKT')||a.length<6||a.length>20||/\s/.test(a))){msg.innerHTML=!a.startsWith('DKT')?'Le code doit commencer par <b>DKT</b> (en majuscules).':'Le code doit comporter de 6 à 20 caractères (DKT + au moins 3), sans espace.';return}
+  if(set){if(ov.querySelector('#pin2').value.trim()!==a){msg.textContent='Les deux codes ne correspondent pas.';return}try{localStorage.setItem(PINKEY,await hashPin(a));localStorage.setItem('amm-pin-dkt','1')}catch(e){}ov.remove();toast('Code d’accès enregistré')}
+  else{if(await hashPin(a)===getPin()){ov.remove();let ok=false;try{ok=localStorage.getItem('amm-pin-dkt')==='1'}catch(e){}if(!ok)pinScreen('upgrade')}else{msg.textContent='Code incorrect.';i1.value='';i1.focus()}}}}
 
 /* ---------- Démarrage ---------- */
 document.addEventListener('click',ev=>{const a=ev.target.closest('a[data-k]');if(a){ev.preventDefault();go(a.dataset.k)}});
