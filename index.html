@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AMM Regulatory Management System</title>
-<meta name="claude:search" content="Application de gestion des dossiers d'Autorisation de Mise sur le Marché (AMM) pour un représentant réglementaire local. On y suit le registre des dossiers, les demandeurs, fabricants, produits, échanges avec l'autorité, questions, paiements, décisions, alertes et contrôles qualité. Interface type logiciel métier avec menu latéral bleu nuit, tableaux, fiches et tableau de bord. Aussi appelé registre AMM, suivi réglementaire, regulatory tracker.">
+<title>Registre AMM DKT</title>
+<meta name="claude:search" content="Application mobile de suivi réglementaire des dossiers d'Autorisation de Mise sur le Marché (AMM) de DKT International Burundi au Burundi. On y suit les dossiers, les questions de l'autorité, les échanges, échéances, paiements, produits et fabricants, avec alertes, contrôles qualité, rapports et export Excel. Interface en français, organisée par produit et par action : compte à rebours des échéances, tableau des réponses, calendrier.">
 <meta name="theme-color" content="#0a2540">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -27,43 +27,11 @@ a{color:light-dark(#1560b8,var(--sky))}
 </head>
 <body>
 <style>
-.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
-nav.side{background:linear-gradient(180deg,#0d2c4d 0%,#0a2540 45%,#071c31 100%);color:#dce9f6;padding:18px 12px 30px;position:sticky;top:0;height:100vh;overflow-y:auto}
-.brand{padding:4px 8px 16px;border-bottom:1px solid #1f4266;margin-bottom:10px}
-.brand b{display:block;font-size:22px;font-weight:300;color:#fff;line-height:1.1}
-.brand span{font-size:12.5px;color:var(--sky)}
-nav.side h4{margin:18px 8px 6px;font-size:12px;font-weight:700;color:var(--gc);display:flex;align-items:center;gap:8px}
-nav.side h4::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--gc),transparent);opacity:.45}
-.g1{--gc:#8fd3ff}.g2{--gc:#ffb454}.g3{--gc:#6fdc9f}.g4{--gc:#c4a7ff}
-nav.side a{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;color:#dce9f6;text-decoration:none;font-size:14.5px;border-left:3px solid transparent;transition:background .15s,border-color .15s}
-nav.side a .dot{width:8px;height:8px;border-radius:50%;background:var(--gc);flex:none;opacity:.85}
-nav.side a .lb{flex:1}
-nav.side a:hover{background:color-mix(in srgb,var(--gc) 14%,transparent);border-left-color:color-mix(in srgb,var(--gc) 60%,transparent)}
-nav.side a.on{background:var(--gc);color:#0a2540;font-weight:700;border-left-color:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--gc) 35%,transparent)}
-nav.side a.on .dot{background:#0a2540}
-nav.side a i{font-style:normal;font-size:12px;background:color-mix(in srgb,var(--gc) 22%,#0a2540);color:#fff;border-radius:10px;padding:0 7px}
-nav.side a.on i{background:var(--sea)}
-nav.side a i.r{background:var(--pink)}
-header.top{display:flex;align-items:center;gap:12px;padding:12px 22px;background:var(--card);border-bottom:3px solid var(--cur,#8fd3ff);position:sticky;top:0;z-index:5;transition:border-color .2s}
-.secchip{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:10px;margin-right:10px;vertical-align:middle;background:color-mix(in srgb,var(--cur,#8fd3ff) 22%,var(--card));color:light-dark(color-mix(in srgb,var(--cur,#8fd3ff) 45%,#0a2540),var(--cur,#8fd3ff))}
-.kpi{border-top:3px solid color-mix(in srgb,var(--cur,#8fd3ff) 70%,transparent)}
-.card h3{border-left:4px solid var(--cur,#8fd3ff);padding-left:9px}
-.btn.p{box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--cur,#8fd3ff) 80%,transparent)}
-header.top h1{margin:0;font-size:19px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header.top small{color:var(--mute);font-size:13px}
-#burger{display:none;border:0;background:var(--sea);color:#fff;border-radius:8px;width:44px;height:40px;font-size:20px;cursor:pointer}
-main{padding:22px;max-width:1400px}
-@media(max-width:600px){header.top small{display:none}header.top h1{font-size:17px}.outl{display:none}}
-@media(max-width:900px){.app{grid-template-columns:1fr}nav.side{position:fixed;z-index:20;left:0;width:270px;transform:translateX(-100%);transition:transform .2s}nav.side.open{transform:none}#burger{display:block}main{padding:14px}header.top{padding:10px 14px}}
 </style>
 <div class="app">
-<nav class="side" id="side">
- <div class="brand"><b>AMM Registre</b><span id="brandSub">Gestion réglementaire</span></div>
- <div id="navlinks"></div>
- <a href="#" id="outSide" hidden style="margin-top:18px;border:1px solid #1f4266"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff9ab4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span style="flex:1;margin-left:8px">Se déconnecter</span></a>
-</nav>
-<div>
-<header class="top"><button id="burger" aria-label="Menu">☰</button><h1 id="ttl">Tableau de bord</h1><small id="syncInfo"></small><span id="whoChip" class="whochip" title=""></span><button id="instBtn" class="btn p" hidden style="display:none;align-items:center;gap:6px;min-height:40px;padding:6px 12px"><img src="icon-192.png" alt="" width="24" height="24" style="border-radius:6px">Installer</button><button id="outBtn" class="btn" hidden style="display:none;align-items:center;gap:6px;min-height:40px;padding:6px 12px" title="Se déconnecter (verrouiller l’application)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="outl">Déconnexion</span></button></header>
+<div id="side" hidden><button id="burger"></button><div id="navlinks"></div><a id="outSide"></a></div>
+<header class="hd"><a class="brandx" href="#dashboard" data-k="dashboard">AMM <span>DKT</span></a><nav id="tabs" aria-label="Navigation principale"></nav><span class="sp"></span><span id="whoChip" class="whochip" title=""></span><button id="instBtn" class="btn p" hidden style="display:none;align-items:center;gap:6px;min-height:40px;padding:6px 12px"><img src="icon-192.png" alt="" width="24" height="24" style="border-radius:6px"><span class="outl">Installer</span></button><button id="outBtn" class="btn" hidden style="display:none;align-items:center;gap:6px;min-height:40px;padding:6px 12px" title="Se déconnecter (verrouiller l’application)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="outl">Déconnexion</span></button></header>
+<div class="pt" id="pt"><h1 id="ttl">Tableau de bord</h1><small id="syncInfo"></small></div>
 <style>
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 .btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 14px;cursor:pointer;min-height:40px;font-weight:500}
@@ -130,7 +98,7 @@ table.t .bd{white-space:normal;line-height:1.3}
 .dl dt{font-size:12px;color:var(--mute)}
 .dl dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .dl .wide{grid-column:1/-1}
-.calc dd{color:light-dark(#20507f,var(--sky))}
+.calc dd{color:light-dark(#12355a,var(--sky))}
 .steps{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 4px}
 .steps div{flex:1 1 90px;padding:8px;border-radius:8px;background:var(--soft);font-size:12px;border-top:4px solid var(--line)}
 .steps div.ok{border-top-color:var(--grn)}.steps div.cur{border-top-color:var(--sky)}.steps div.bl{border-top-color:var(--red)}
@@ -157,9 +125,93 @@ body.ro .w{display:none!important}
 .robadge{background:var(--pink);color:#fff;border-radius:10px;padding:2px 9px;font-size:12px;font-weight:600;margin-left:8px;vertical-align:middle}
 @media print{nav.side,header.top,.bar,.noprint{display:none!important}.app{display:block}main{padding:0}.card{border:0}}
 </style>
+<style>
+.whochip:empty{display:none}
+:root{--acc:#ff7a45;--acct:light-dark(#b8400f,#ff9a70);--field:#0a2540;--mint:#8fd3ff}
+body{background:light-dark(#fff,#071c31);font-family:var(--ft)}
+h1,h2,h3,.big,.brandx,.hero b,.kpi b{font-family:var(--ft)}
+.app{display:block}
+.hd{position:sticky;top:0;z-index:15;background:var(--field);color:#fff;display:flex;align-items:center;gap:18px;padding:0 max(16px,calc((100vw - 1208px)/2));min-height:60px}
+.brandx{font-size:20px;font-weight:700;color:#fff;text-decoration:none;white-space:nowrap}.brandx span{color:var(--mint);font-weight:500}
+.hd .sp{flex:1}.hd .btn{background:transparent;color:#fff;border-color:#3b6c6b;box-shadow:none}
+#tabs{display:flex;gap:4px}
+#tabs button{border:0;background:none;color:#cfe0f0;min-height:60px;padding:0 14px;font-size:15px;font-weight:500;cursor:pointer;position:relative;display:flex;align-items:center;gap:7px}
+#tabs button:hover{color:#fff}#tabs svg{display:none}
+#tabs .on{color:#fff;font-weight:600;box-shadow:inset 0 -4px 0 var(--acc)}
+#tabs i{font-style:normal;font-size:12px;font-weight:700;background:var(--acc);color:#2a0d00;border-radius:9px;padding:1px 7px}
+.pt{max-width:1240px;margin:0 auto;padding:22px 16px 4px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.pt h1{margin:0;font-size:32px;line-height:1.1;font-weight:700}.pt small{color:var(--mute);font-size:13.5px}
+main{max-width:1240px;margin:0 auto;padding:14px 16px 60px}
+.card{border-radius:10px;padding:18px}.card h3{border-left:0;padding-left:0;font-size:19px;font-weight:600}
+.btn.p{box-shadow:none}.kpi{border-top:1px solid var(--line)}
+.full{margin:0 calc(50% - 50vw);padding:34px max(16px,calc((100vw - 1208px)/2)) 30px;background:var(--field);color:#fff}
+.dayz{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:center}
+.dayz .big{font-size:clamp(110px,17vw,210px);font-weight:700;line-height:.8;letter-spacing:-.04em;color:var(--mint)}.dayz .big.late{color:var(--acc)}
+.dayz h1{font-size:clamp(28px,3.6vw,42px);line-height:1.08;margin:18px 0 8px;font-weight:600}.dayz p{margin:0;color:#b9d3ea}
+.fun button{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px 12px;width:100%;border:0;background:none;color:#fff;text-align:left;padding:9px 0;cursor:pointer;min-height:44px}
+.fun b{text-align:right;font-size:20px;font-weight:600}.fun .tk{grid-column:1/-1;height:12px;background:#1f4266;border-radius:6px;overflow:hidden}.fun .tk i{display:block;height:100%;background:var(--mint);border-radius:6px}.fun .s0 .tk i{background:var(--acc)}
+h2.sec{font-size:25px;font-weight:600;margin:34px 0 12px;line-height:1.1}
+.todo{border-top:1px solid var(--line)}.todo button{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 2px;cursor:pointer;min-height:56px}
+.todo button:hover{background:var(--soft)}.todo .lv{width:10px;height:10px;border-radius:50%;background:var(--mint)}.todo .lv.r{background:#e5484d}.todo .lv.o{background:var(--acc)}
+.todo b{display:block;font-weight:600}.todo small{color:var(--mute);font-size:14px}.todo em{font-style:normal;color:var(--acct);font-weight:600;font-size:14.5px;white-space:nowrap}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px}
+.pc{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:16px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:10px}.pc:hover{border-color:var(--field)}
+.pc h3{margin:0;font-size:21px;font-weight:600;line-height:1.1;overflow-wrap:anywhere}.pc p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.pc .ft{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-top:auto}.pc .ft b{font-weight:600}
+.sg{display:flex;gap:3px;height:12px}.sg i{flex:1;border-radius:3px;background:var(--line)}.sg .s0{background:var(--acc)}.sg .s1{background:#f3c14b}.sg .s2{background:#5fb8e0}.sg .s3{background:#35a58d}.sg .s4{background:#1f6e5e}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:var(--mute);margin:0 0 14px}.lg span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--k)}
+.phd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end}.phd h1{font-size:clamp(32px,5vw,52px);line-height:1.02;margin:6px 0;font-weight:700;overflow-wrap:anywhere}.phd p{margin:0;color:#b9d3ea}.phd .bk{background:none;border:0;color:var(--mint);cursor:pointer;padding:0;min-height:44px}
+.phd .dd{text-align:right}.phd .dd b{display:block;font:700 54px/1 var(--ft);color:var(--mint)}
+.tb{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 0 18px;position:sticky;top:60px;background:light-dark(#fff,#071c31);z-index:4}
+.tb button{border:0;background:none;padding:0 14px;min-height:50px;cursor:pointer;color:var(--mute);font-weight:500;white-space:nowrap;flex:none}.tb .on{color:var(--ink);font-weight:600;box-shadow:inset 0 -3px 0 var(--acc)}
+.q{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:14px;margin-bottom:10px}
+.q header{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;color:var(--mute);margin-bottom:6px;flex-wrap:wrap}.q header b{color:var(--ink)}
+.q p{margin:0 0 8px;overflow-wrap:anywhere}.q .need{font-size:14px;color:var(--mute)}
+.q .ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.q .ac .btn{min-height:44px}.q .ac .p{flex:1 1 180px}
+.bdz{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:start}.bdz>section{background:var(--soft);border-radius:10px;padding:10px}.bdz h3{margin:4px 4px 10px;font-size:16px;display:flex;justify-content:space-between}.bdz .q{padding:12px;font-size:14px}.bdz .q p{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.segs{display:none}
+.tl{list-style:none;margin:0;padding:0}.tl li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:14px;padding:0 0 22px;position:relative}.tl li:not(:last-child)::before{content:"";position:absolute;left:16px;top:34px;bottom:0;width:2px;background:var(--line)}
+.tl .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--soft);color:var(--mute);font-size:14px}.tl .ok .n{background:#1f6e5e;color:#fff}.tl .cur .n{background:var(--acc);color:#2a0d00}.tl b{display:block}.tl small{color:var(--mute);font-size:14px}
+.mo{display:grid;grid-template-columns:130px minmax(0,1fr);gap:18px;border-top:1px solid var(--line);padding:18px 0}.mo>b{font:600 22px/1.1 var(--ft)}.mo>b small{display:block;font:400 14px var(--ft);color:var(--mute)}
+.ev{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;width:100%;border:0;background:none;text-align:left;cursor:pointer;padding:7px 0;min-height:44px}.ev strong{font:700 26px/1 var(--ft)}.ev small{display:block;color:var(--mute);font-size:14px}.ev.r strong{color:#e5484d}
+.rg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:0 28px}.rg button{display:flex;justify-content:space-between;gap:10px;border:0;border-bottom:1px solid var(--line);background:none;min-height:50px;padding:6px 2px;text-align:left;cursor:pointer;align-items:center}.rg button:hover{background:var(--soft)}.rg b{color:var(--mute);font-weight:500}
+@media(max-width:900px){.bdz{grid-template-columns:1fr}.bdz>section:not(.on){display:none}.bdz>section{background:none;padding:0}.bdz>section h3{display:none}.bdz .q{font-size:15px;padding:14px}.bdz .q p{-webkit-line-clamp:none}
+.segs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 0 14px}.segs button{border:1px solid var(--line);background:var(--card);border-radius:9px;min-height:62px;font-size:12.5px;line-height:1.15;padding:5px 2px;cursor:pointer;color:var(--mute)}.segs b{display:block;font-size:19px;color:var(--ink)}.segs .on{background:var(--field);color:#dce9f6;border-color:var(--field)}.segs .on b{color:#fff}
+.dayz{grid-template-columns:1fr;gap:22px}.full{padding-top:26px}.mo{grid-template-columns:1fr;gap:6px}}
+@media(max-width:600px){.outl{display:none}.pt h1{font-size:27px}.phd{grid-template-columns:1fr;gap:10px}.phd .dd{text-align:left;display:flex;align-items:baseline;gap:10px}.phd .dd b{font-size:42px}.tb button{padding:0 11px}
+.bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.bar input.f,.bar select.f{min-width:0;max-width:none}.bar input[type=search]{grid-column:1/-1}.bar>.btn:only-child{grid-column:1/-1}
+.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi{padding:10px 12px}.kpi b{font-size:26px;overflow-wrap:anywhere}
+.scroll:has(.stack){background:none;overflow:visible}
+table.stack tbody tr{display:grid;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:var(--card)}
+table.stack td{display:grid;grid-template-columns:36% minmax(0,1fr);gap:0 10px;padding:4px 0;font-size:14.5px;min-width:0;max-width:none;justify-items:start}
+table.stack td::before{content:attr(data-l);float:none;width:auto;margin:0;font-size:12.5px;line-height:1.35;color:var(--mute);grid-row:1/span 6}
+table.stack td>*{grid-column:2}table.stack td.id:first-child{font-size:16px}.rn{max-width:none}}
+.who .bd{white-space:normal}
+@media print{.hd,#tabs,.tb{display:none!important}}
+[hidden]{display:none!important}
+.pc .ft span:last-child:not(:first-child){white-space:nowrap}.tl .btn{align-self:start;min-height:44px}.kpi b{font-weight:500}
+@media(min-width:901px){.q .ac .p{flex:0 1 auto}.bdz .q .ac .btn{flex:1 1 100%}}
+@media(max-width:600px){.tb{gap:0}.tb button{padding:0 9px;font-size:14px}.tb+*+*+.bar .p,.bar #all0{grid-column:1/-1}.kpis:has(.kpi:nth-child(3):last-child) .kpi:last-child{grid-column:1/-1}}
+
+.six{margin:18px 0 0;grid-template-columns:repeat(6,minmax(0,1fr))}.six .kpi{text-align:left;cursor:pointer;min-height:84px;align-content:start}.six .kpi:hover{border-color:var(--field)}.six+.card{margin-top:18px}
+@media(max-width:900px){.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.six{grid-template-columns:repeat(2,minmax(0,1fr))}}
+:root{--ft:"Hanken Grotesk",system-ui,sans-serif}
+body{font-size-adjust:.49}
+
+@media(max-width:900px){.hd{gap:10px}#tabs button{padding:0 9px}}
+@media(max-width:720px){.lx{display:none}#tabs{position:fixed;inset:auto 0 0 0;z-index:15;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#tabs button{flex-direction:column;justify-content:center;gap:3px;min-height:60px;padding:6px 0;font-size:12.5px;color:var(--mute)}#tabs svg{display:block;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#tabs button:hover{color:var(--ink)}#tabs .on{color:var(--ink);box-shadow:inset 0 3px 0 var(--acc)}#tabs i{position:absolute;top:5px;left:55%;font-size:11.5px;padding:1px 6px}
+.hd{min-height:54px;gap:8px}.tb{top:54px}main{padding-bottom:96px}.toast{bottom:84px!important}}
+@media(min-width:721px) and (max-width:900px){.hd .outl{display:none}}
+
+.vide{max-width:680px;padding:14px 0 10px}.vide h1{font-size:clamp(30px,5vw,48px);line-height:1.08;margin:0 0 12px}.vide p{margin:0;color:#b9d3ea}
+.cta{display:inline-flex;align-items:center;min-height:56px;padding:0 24px;margin:24px 0 12px;border-radius:10px;background:var(--acc);color:#2a0d00;font-weight:700;font-size:18px;cursor:pointer}.vide:has(#fi:focus-visible) .cta{outline:3px solid #fff;outline-offset:3px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+#tabs button{white-space:nowrap}#tabs .lx{margin-left:-4px}@media(max-width:900px){.lx{display:none}}
+</style>
 <main id="main"><p class="mute">Chargement…</p></main>
-</div>
-</div>
+</div></div>
 <div id="modalRoot"></div><div id="modal2"></div>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 
@@ -281,7 +333,7 @@ function computeAll(){
   c.dIn=(c.AG==='Oui'&&c.AJ)?num(P.dInact)-(TD-dn(c.AJ)):null;
   const ds=[c.dInc,c.dTr,c.dIn].filter(x=>x!=null);c.AX=c.AG!=='Oui'?'—':c.AO==='Oui'?'Rouge':!ds.length?'Vert':level(Math.min(...ds));
   const o=dn(r.O),pp=dn(r.P),t=dn(r.T),u=dn(r.U),w=dn(r.W);
-  c.AW=c.D.startsWith('⚠')||!r.C?'⚠ Demandeur introuvable':c.H.startsWith('⚠')||!r.G?'⚠ Produit introuvable':c.J.startsWith('⚠')?'⚠ Fabricant non identifié':((pp&&o&&pp<o)||(t&&pp&&t<pp)||(u&&t&&u<t)||(w&&u&&w<u))?'⚠ Dates incohérentes':(r.W&&!r.V)?'⚠ Dépôt sans référence officielle':'OK';
+  c.AW=c.D.startsWith('⚠')||!r.C?'⚠ Demandeur introuvable':c.H.startsWith('⚠')||!r.G?'⚠ Produit introuvable':c.J.startsWith('⚠')?'⚠ Fabricant non identifié':((pp&&o&&pp<o)||(t&&pp&&t<pp)||(u&&t&&u<t)||(w&&u&&w<u))?'⚠ Dates incohérentes':(r.W&&!r.V)?'⚠ Dépôt sans n° officiel':'OK';
   const fx=[];if(!r.C||c.D.startsWith('⚠'))fx.push({t:'Choisir le demandeur du dossier',e:'REGISTRE_AMM',id:r.A,k:['C']});
   if(!r.G||c.H.startsWith('⚠'))fx.push({t:'Choisir le produit du dossier',e:'REGISTRE_AMM',id:r.A,k:['G']});
   else if(c.J.startsWith('⚠')||!c.J)fx.push({t:'Renseigner le fabricant du produit',e:'PRODUITS',id:r.G,k:['T']});
@@ -291,7 +343,7 @@ function computeAll(){
   c.fix=fx}
  // Produits (partie 2)
  for(const r of D('PRODUITS')){const c=r.__c;const decs=D('DECISIONS_AMM').filter(x=>x.C===r.A);const n=D('REGISTRE_AMM').filter(x=>x.G===r.A).length;c.Y=n;c.W=decs.length?decs[0].__c.W:n?"En cours d'enregistrement":'Non soumis';c.AP=decs.length?decs[0].D||'':'';const mx=Math.max(0,...decs.map(x=>dn(x.H)||0));c.AQ=mx?fromDn(mx):'';c.AR=mx?mx-TD:'';
-  const an=[];if(c.AS>0)an.push(c.AS+' champ(s) obligatoire(s) manquant(s)');if(c.U.startsWith('⚠'))an.push('demandeur introuvable');if(c.V.startsWith('⚠'))an.push('fabricant introuvable');if(c.AL.startsWith('⚠'))an.push('laboratoire titulaire introuvable');if(c.AU==='Oui')an.push('doublon possible');if(['Expiré','Non renseigné'].includes(c.AO))an.push('GMP '+c.AO.toLowerCase());c.AV=an.length?'⚠ '+an.join('; '):'OK';
+  const an=[];if(c.AS>0)an.push(c.AS+' champ(s) obligatoire(s) manquant(s)');if(c.U.startsWith('⚠'))an.push('demandeur introuvable');if(c.V.startsWith('⚠'))an.push('fabricant introuvable');if(c.AL.startsWith('⚠'))an.push('laboratoire titulaire introuvable');if(c.AU==='Oui')an.push('doublon possible');if(['Expiré','Non renseigné'].includes(c.AO))an.push('GMP '+c.AO.toLowerCase());{const a2=[];if(c.AS)a2.push(c.AS+' champ(s) obligatoire(s) manquant(s)');if(String(c.U).startsWith('⚠'))a2.push('demandeur introuvable');if(String(c.V).startsWith('⚠'))a2.push('fabricant introuvable');if(String(c.AL).startsWith('⚠'))a2.push('laboratoire titulaire introuvable');if(!num(r.AM))a2.push('aucune présentation');if(!c.AN)a2.push('aucun fabricant / site lié');if(['Expiré','Non renseigné'].includes(c.AO))a2.push('certificat GMP du fabricant '+c.AO.toLowerCase());if(c.AU==='Oui')a2.push('doublon possible (nom + dosage + forme)');if(r.AD&&dn(r.AD)<TD)a2.push("AMM du pays d'origine expirée");if(typeof c.AR==='number'&&c.AR<0)a2.push('AMM locale expirée');if(!r.AI)a2.push('date de revue des données manquante');else if(dn(r.AI)<TD-365)a2.push('données non revues depuis plus de 12 mois');an.length=0;an.push(...a2)}c.AV=an.length?'⚠ '+an.join('; '):'OK';
   const fx=[],REQ=['B','C','D','E','F','G','H','I','J','K','L','N','O','Q','R','S','T','AA','AB'],miss=REQ.filter(k=>!r[k]);
   if(miss.length)fx.push({t:`Compléter ${miss.length} champ(s) obligatoire(s) du produit`,e:'PRODUITS',id:r.A,k:miss});
   if(c.U.startsWith('⚠'))fx.push({t:'Choisir un demandeur valide',e:'PRODUITS',id:r.A,k:['S']});
@@ -429,20 +481,15 @@ const NAV=[['Pilotage',[['dashboard','Tableau de bord'],['alertes','Alertes & é
  ['Dossiers',['REGISTRE_AMM',...CHILD_ORDER].map(e=>['e:'+e,ENT[e].l])],
  ['Référentiels',['DEMANDEURS','LABORATOIRES','FABRICANTS','PRODUITS','MANDATS','PAYS','LIENS_DEM_LABO','LIENS_PROD_FAB'].map(e=>['e:'+e,ENT[e].l])],
  ['Administration',[['parametres','Paramètres & listes'],['acces','Accès des responsables'],['e:JOURNAL','Journal'],['donnees','Import / export'],['aide','Aide']]]];
-function renderNav(){const cur=view.name==='entity'||view.name==='detail'?'e:'+view.ent:view.name;const nA=ALERTS.length,nR=ALERTS.filter(a=>a.lv==='Rouge').length;
- const GC={'Pilotage':['g1','#8fd3ff'],'Dossiers':['g2','#ffb454'],'Référentiels':['g3','#6fdc9f'],'Administration':['g4','#c4a7ff']};let curC='#8fd3ff',curG='Pilotage';
- $('#navlinks').innerHTML=NAV.filter(([g])=>(g!=='Administration'||isAdminUser())&&(!(typeof isRO==='function'&&isRO())||g==='Pilotage'||g==='Dossiers')).map(([g,items])=>`<div class="${GC[g][0]}"><h4>${g}</h4>`+items.map(([k,l])=>{if(cur===k||(cur==='e:'+k)){curC=GC[g][1];curG=g}let b='';if(k==='alertes'&&nA)b=`<i class="${nR?'r':''}">${nA}</i>`;else if(k.startsWith('e:')&&k!=='e:JOURNAL')b=`<i>${(S.data[k.slice(2)]||[]).length}</i>`;return `<a href="#${k.replace('e:','').replace(/_/g,'-')}" data-k="${k}" class="${cur===k?'on':''}"><span class="dot"></span><span class="lb">${esc(l)}</span>${b}</a>`}).join('')+'</div>').join('');
- document.documentElement.style.setProperty('--cur',curC);NAVG=curG;
- $('#brandSub').textContent=S.params.repLocal||'Gestion réglementaire'}
-const RO_VIEWS=new Set(['dashboard','alertes','controles','rapports','portefeuille']);
+const RO_VIEWS=new Set(['dashboard','produits','produit','reponses','calendrier','registres','stats','alertes','controles','rapports','portefeuille']);
 const roEnts=()=>new Set(['REGISTRE_AMM',...CHILD_ORDER]);
 const ADMIN_VIEWS=new Set(['parametres','acces','donnees','aide']);
-function isAdminUser(){if(STANDALONE)return syncOn()&&SY.role==='admin';return !WHO.claude||WHO.role==='Propriétaire'}
+function isAdminUser(){if(STANDALONE)return !syncOn()||SY.role==='admin';return !WHO.claude||WHO.role==='Propriétaire'}
 function allowedView(name,ent){if(!isAdminUser()&&(ADMIN_VIEWS.has(name)||((name==='entity'||name==='detail')&&ent==='JOURNAL')))return false;if(typeof isRO!=='function'||!isRO())return true;if(name==='entity'||name==='detail')return roEnts().has(ent);return RO_VIEWS.has(name)}
 function go(k,id){{const nm=k.startsWith('e:')?(id?'detail':'entity'):k,en=k.startsWith('e:')?k.slice(2):null;if(!allowedView(nm,en)){toast('Non accessible en consultation');return}}view.q='';view.f='';view.sort=null;if(k.startsWith('e:')){view.name='entity';view.ent=k.slice(2)}else view.name=k;if(id){view.name='detail';view.id=id}
  const h=view.name==='detail'?view.ent+'-'+view.id:view.name==='entity'?view.ent:view.name;try{history.replaceState(null,'','#'+h.replace(/_/g,'-').replace(/[^A-Za-z0-9-]/g,''))}catch(e){}snapHot()
  $('#side').classList.remove('open');render();window.scrollTo(0,0)}
-function fromHash(){const h=(location.hash||'').slice(1);if(!h)return;for(const e of Object.keys(ENT).sort((a,b)=>b.length-a.length)){const k=e.replace(/_/g,'-');if(h===k){view.name='entity';view.ent=e;return}if(h.startsWith(k+'-')){view.name='detail';view.ent=e;view.id=h.slice(k.length+1);return}}if(['dashboard','alertes','controles','rapports','portefeuille','parametres','donnees','aide','acces'].includes(h))view.name=h}
+function fromHash(){const h=(location.hash||'').slice(1);if(!h)return;for(const e of Object.keys(ENT).sort((a,b)=>b.length-a.length)){const k=e.replace(/_/g,'-');if(h===k){view.name='entity';view.ent=e;return}if(h.startsWith(k+'-')){view.name='detail';view.ent=e;view.id=h.slice(k.length+1);return}}if(h.startsWith('produit-')){view.name='produit';view.id=h.slice(8);return}if(['dashboard','produits','reponses','calendrier','registres','stats','alertes','controles','rapports','portefeuille','parametres','donnees','aide','acces'].includes(h))view.name=h}
 
 function refresh(){computeAll();render()}
 function render(){
@@ -451,14 +498,11 @@ function render(){
  const pRef=S.params.dateOverride?` (forcée)`:'';
  $('#syncInfo').textContent=`Situation au ${fmtD(fromDn(TD))}${pRef} · ${mode==='db'?'base partagée':'données sur cet appareil'}`;syncStatus();
  if(!allowedView(view.name,view.ent)){view.name='dashboard';view.ent=null;view.id=null;try{history.replaceState(null,'',location.pathname)}catch(e){}renderNav()}
- const V={dashboard:vDash,alertes:vAlerts,controles:vCtl,rapports:vRpt,portefeuille:vPort,parametres:vParams,acces:vAcces,donnees:vData,aide:vHelp,entity:vEntity,detail:vDetail}[view.name]||vDash;
+ const V={dashboard:vDash,produits:vProds,produit:vProd,reponses:vRep,calendrier:vCal,registres:vRegs,stats:vStats,alertes:vAlerts,controles:vCtl,rapports:vRpt,portefeuille:vPort,parametres:vParams,acces:vAcces,donnees:vData,aide:vHelp,entity:vEntity,detail:vDetail}[view.name]||vDash;
  V();
 }
-let NAVG='Pilotage';
-function setTitle(t){$('#ttl').innerHTML=`<span class="secchip">${esc(NAVG)}</span>`;$('#ttl').append(document.createTextNode(t));document.title=t+' – AMM';if(typeof applyRole==='function'&&STANDALONE)applyRole()}
-
 /* ---------- Vue : tableau de bord ---------- */
-function vDash(){setTitle('Tableau de bord');const P=S.params,f=view.dash;
+function vStats(){setTitle('Statistiques');const P=S.params,f=view.dash;
  const all=S.data.REGISTRE_AMM||[];
  const R=all.filter(r=>(!f.dem||r.__c.D===f.dem)&&(!f.stat||r.AE===f.stat)&&(!f.an||String(r.__c.AU)===f.an)&&(!f.cat||r.__c.L===f.cat));
  const ph=k=>R.filter(r=>r.__c.AF===k).length;
@@ -471,7 +515,7 @@ function vDash(){setTitle('Tableau de bord');const P=S.params,f=view.dash;
  const byStat={};for(const r of R){const k=r.AE||'(sans statut)';byStat[k]=(byStat[k]||0)+1}
  const mx=Math.max(1,...Object.values(byStat));
  const byDem={};for(const r of R){byDem[r.__c.D||'—']=(byDem[r.__c.D||'—']||0)+1}
- const byFab={};for(const r of R){byFab[r.__c.J||'—']=(byFab[r.__c.J||'—']||0)+1}
+ const byQ={};for(const q of (S.data.QUERIES||[])){const r=q.__c.S==='Oui'&&R.find(x=>x.A===q.B);if(r)byQ[r.__c.H]=(byQ[r.__c.H]||0)+1}
  const months=[];const t=new Date(TD*864e5);for(let i=9;i>=0;i--){const d=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()-i,1));months.push(d.toISOString().slice(0,7))}
  const dep=months.map(m=>R.filter(r=>(r.W||'').startsWith(m)).length),mxd=Math.max(1,...dep);
  const hb=(o,m,pk)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="hb"><span>${esc(k)}</span><div class="tr"><div class="${pk?'pk':''}" style="width:${v/m*100}%"></div></div><b>${v}</b></div>`).join('')||'<p class="empty">Aucun dossier</p>';
@@ -489,10 +533,10 @@ function vDash(){setTitle('Tableau de bord');const P=S.params,f=view.dash;
  <div class="g2">
  <div class="card"><h3>Dossiers par statut réglementaire</h3>${hb(byStat,mx)}</div>
  <div class="card"><h3>Prochaines échéances</h3>${top.length?`<table class="t stack"><thead><tr><th>Niveau</th><th>Échéance</th><th>Objet</th></tr></thead><tbody>${top.map(a=>`<tr data-go="${a.e}|${esc(a.id)}"><td><span class="bd ${badgeCls(a.lv)}">${a.lv}</span></td><td>${a.d<0?Math.abs(a.d)+' j de retard':'dans '+a.d+' j'}</td><td>${esc(a.txt)}</td></tr>`).join('')}</tbody></table><p><a href="#alertes" data-k="alertes">Toutes les alertes ▸</a></p>`:'<p class="empty">Aucune alerte</p>'}</div>
- <div class="card"><h3>Dépôts officiels – 10 derniers mois</h3><div class="cols">${months.map((m,i)=>`<div><b>${dep[i]||''}</b><i style="height:${dep[i]/mxd*100}%"></i>${m.slice(5)}/${m.slice(2,4)}</div>`).join('')}</div></div>
- <div class="card"><h3>Dossiers par fabricant</h3>${hb(byFab,Math.max(1,...Object.values(byFab)),true)}</div>
+ <div class="card"><h3>Dépôts officiels – 10 derniers mois</h3><div class="cols">${months.map((m,i)=>`<div><b>${dep[i]||''}</b><i style="height:${dep[i]/mxd*100}%"></i>${m.slice(5)}<br>${m.slice(2,4)}</div>`).join('')}</div></div>
+ <div class="card"><h3>Questions ouvertes par produit</h3>${hb(byQ,Math.max(1,...Object.values(byQ)),true)}</div>
  </div>`;
- for(const[id,k]of[['fDem','dem'],['fStat','stat'],['fCat','cat'],['fAn','an']])$('#'+id).onchange=e=>{view.dash[k]=e.target.value;vDash()};
+ for(const[id,k]of[['fDem','dem'],['fStat','stat'],['fCat','cat'],['fAn','an']])$('#'+id).onchange=e=>{view.dash[k]=e.target.value;vStats()};
  if($('#genAllCk'))$('#genAllCk').onclick=()=>{const miss=(S.data.REGISTRE_AMM||[]).filter(r=>!(S.data.CHECKLIST_DOCS||[]).some(x=>x.B===r.A));askConfirm(`Créer la checklist CTD (${S.catalogue.length} documents, statut « Non reçu ») pour ${miss.length} dossier(s) qui n’en ont pas ? Vous cocherez ensuite les documents reçus et conformes dans chaque dossier.`,()=>genAllChecklists(miss))};
  if($('#seedBtn'))$('#seedBtn').onclick=seedDb;if($('#wScan'))$('#wScan').onclick=scanQR;if($('#wKey'))$('#wKey').onclick=()=>pinScreen('key');if($('#instCard'))$('#instCard').onclick=doInstall;bindWho();bindRows();
 }
@@ -711,41 +755,160 @@ function exportTable(name,e,rows,cols){if(!window.XLSX){toast('Bibliothèque Exc
 function exportAll(){if(!window.XLSX){toast('Bibliothèque Excel indisponible (hors ligne ?)');return}const wb=XLSX.utils.book_new();
  for(const e in ENT){const cols=['A',...FIELDS(e).map(f=>f.k),...calcKeys(e)];XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sheetRows(e,S.data[e]||[],cols).length?sheetRows(e,S.data[e]||[],cols):[Object.fromEntries(cols.map(k=>[label(e,k),'']))]),e.slice(0,31))}
  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(ALERTS.map(a=>({'Niveau':a.lv,'Type':ATYPES[a.t-1],'Référence':a.id,'Objet':a.txt,'Échéance':fmtD(a.due),'Jours restants':a.d}))),'ALERTES');
- saveFile('Registre AMM '+fromDn(TD)+'.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
+ saveFile('Registre AMM DKT '+fromDn(TD)+'.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
 function backupJSON(){const o={app:'amm-registre',version:1,exported:nowStamp(),...cfgObj(),data:Object.fromEntries(Object.entries(S.data).map(([e,a])=>[e,a.map(stripCalc)]))};saveFile('Sauvegarde AMM '+fromDn(TD)+'.json',new Blob([JSON.stringify(o,null,1)],{type:'application/json'}))}
 function readXlsx(buf){const wb=XLSX.read(buf,{type:'array',cellDates:true});const data={};let n=0;
  for(const e in ENT){const ws=wb.Sheets[e];if(!ws)continue;const rows=XLSX.utils.sheet_to_json(ws,{header:'A',range:5,defval:'',raw:true});const fk=FIELDS(e).map(f=>f.k);const out=[];
-  for(const row of rows){const rec={};for(const k of fk){let v=row[k];if(v instanceof Date){const d=new Date(v.getTime()+12*36e5);v=d.toISOString().slice(0,10)}if(v!==''&&v!=null)rec[k]=typeof v==='string'?v.trim():v}
+  for(const row of rows){const rec={};for(const k of fk){let v=row[k];if(v instanceof Date&&e==='JOURNAL'){const d=new Date(v.getTime()+3e4),p=x=>String(x).padStart(2,'0');v=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}if(v instanceof Date){const d=new Date(v.getTime()+12*36e5);v=d.toISOString().slice(0,10)}if(v!==''&&v!=null)rec[k]=typeof v==='string'?v.trim():v}
    for(const f of FIELDS(e))if(f.t==='date'&&typeof rec[f.k]==='number')rec[f.k]=fromDn(Math.round(rec[f.k])-25569);
    if(!Object.keys(rec).length)continue;rec.A=row.A&&String(row.A).startsWith(ENT[e].p)?String(row.A):null;out.push(rec)}
   let mx=0;for(const r of out)if(r.A){const x=parseInt(r.A.replace(ENT[e].p,''));if(x>mx)mx=x}for(const r of out)if(!r.A)r.A=ENT[e].p+String(++mx).padStart(ENT[e].n,'0');
   data[e]=out;n+=out.length}
  return{data,n}}
+async function onImport(ev){const file=ev.target.files[0];if(!file)return;const msg=$('#imsg');msg.textContent='Lecture…';
+  try{let data,cfg=null,n;if(/\.json$/i.test(file.name)){const o=JSON.parse(await file.text());if(!o.data)throw new Error('fichier non reconnu');data=o.data;cfg={params:o.params,lists:o.lists,catalogue:o.catalogue,phase:o.phase,rates:o.rates};n=Object.values(data).reduce((s,a)=>s+a.length,0)}
+   else{if(!window.XLSX)throw new Error('bibliothèque Excel indisponible');({data,n}=readXlsx(new Uint8Array(await file.arrayBuffer())))}
+   askConfirm(`Remplacer les données actuelles par ${n} enregistrement(s) de « ${file.name} » ?`,async()=>{for(const e in ENT)data[e]=data[e]||[];await bulkReplace(data,cfg,(i,t)=>msg.textContent=`Import… ${i}/${t}`);msg.textContent=`${n} enregistrement(s) importé(s).`;await logJ('IMPORT',file.name,'Autre','Import de '+n+' enregistrement(s)');refresh();toast(n+' enregistrements importés');go('dashboard');if(syncOn()){try{await pushAll();toast('Import envoyé vers Google Sheets')}catch(e){toast('Import local OK – envoi Google Sheets en échec : '+e.message)}}})}
+  catch(err){msg.textContent='Import impossible : '+(err?.message||err)}ev.target.value=''}
 function vData(){setTitle('Import / export');
  $('#main').innerHTML=`${mode==='db'&&dbEmpty?banner():''}
  <div class="g2"><div class="card"><h3>Exporter</h3><p>Le classeur complet (toutes les bases, valeurs calculées et alertes) ou une sauvegarde intégrale réimportable.</p><div class="bar"><button class="btn p" id="xa">Exporter tout en Excel</button><button class="btn" id="xj">Sauvegarde complète (.json)</button></div></div>
- <div class="card w"><h3>Importer</h3><p>Une sauvegarde .json de cette application, ou le classeur <b>AMM_Registre_Management_System</b> (.xlsx, même structure de feuilles). L’import <b>remplace</b> les données actuelles.</p>
+ <div class="card w"><h3>Importer</h3><p>Une sauvegarde .json de cette application, ou le classeur <b>AMM_Registre_Management_System_DKT</b> (.xlsx, même structure de feuilles). L’import <b>remplace</b> les données actuelles.</p>
  <label class="btn" for="fi" style="display:inline-flex;align-items:center">Choisir un fichier…</label><input type="file" id="fi" accept=".json,.xlsx,.xlsm" style="position:absolute;left:-9999px"><p id="imsg" class="mute"></p></div></div>
  ${syncCard()}
  <div class="card"><h3>Stockage</h3><p>${mode==='db'?'Les données sont enregistrées dans la <b>base partagée</b> de cette page : toute personne à qui vous donnez accès en modification voit et met à jour le même registre.':(syncOn()?'Les données sont enregistrées sur ce téléphone <b>et synchronisées avec Google Sheets</b>. ':'Les données sont enregistrées <b>dans le navigateur de cet appareil</b>. Faites régulièrement une sauvegarde .json ; vider le navigateur efface les données. ')}</p>
  <div class="bar">${HAS_SEED?'<button class="btn w" id="rs">Recharger les données d’origine du classeur</button>':''}${STANDALONE?'<button class="btn" id="cpin">Changer le code d’accès</button>':''}${STANDALONE&&!isInstalled()&&!canInstall()?'<button class="btn" id="reinst">Réafficher l’icône Installer</button>':''}<button class="btn d w" id="clr">Vider toutes les données</button></div></div>`;
  $('#xa').onclick=exportAll;$('#xj').onclick=backupJSON;bindSync();
- $('#fi').onchange=async ev=>{const file=ev.target.files[0];if(!file)return;const msg=$('#imsg');msg.textContent='Lecture…';
-  try{let data,cfg=null,n;if(/\.json$/i.test(file.name)){const o=JSON.parse(await file.text());if(!o.data)throw new Error('fichier non reconnu');data=o.data;cfg={params:o.params,lists:o.lists,catalogue:o.catalogue,phase:o.phase,rates:o.rates};n=Object.values(data).reduce((s,a)=>s+a.length,0)}
-   else{if(!window.XLSX)throw new Error('bibliothèque Excel indisponible');({data,n}=readXlsx(new Uint8Array(await file.arrayBuffer())))}
-   askConfirm(`Remplacer les données actuelles par ${n} enregistrement(s) de « ${file.name} » ?`,async()=>{for(const e in ENT)data[e]=data[e]||[];await bulkReplace(data,cfg,(i,t)=>msg.textContent=`Import… ${i}/${t}`);msg.textContent=`${n} enregistrement(s) importé(s).`;await logJ('IMPORT',file.name,'Autre','Import de '+n+' enregistrement(s)');refresh();if(syncOn()){try{await pushAll();toast('Import envoyé vers Google Sheets')}catch(e){toast('Import local OK – envoi Google Sheets en échec : '+e.message)}}})}
-  catch(err){msg.textContent='Import impossible : '+(err?.message||err)}ev.target.value=''};
+ $('#fi').onchange=onImport;
  if($('#cpin'))$('#cpin').onclick=()=>pinScreen('set');if($('#reinst'))$('#reinst').onclick=()=>{clearInstFlag();installedNow=false;relatedFound=false;showInstall();toast('Icône Installer réaffichée');vData()};
- if($('#rs'))$('#rs').onclick=()=>askConfirm('Remplacer toutes les données par celles du classeur d’origine (DKT, déc. 2026) ?',async()=>{await bulkReplace(clone(SEED.data),{params:{...clone(SEED.params),utilisateur:S.params.utilisateur},lists:clone(SEED.lists),catalogue:clone(SEED.catalogue),phase:clone(SEED.phase),rates:clone(SEED.rates)},(i,t)=>$('#imsg').textContent=`${i}/${t}`);toast('Données d’origine rechargées');refresh()});
+ if($('#rs'))$('#rs').onclick=()=>askConfirm('Remplacer toutes les données par celles du classeur d’origine (DKT, 10/12/2026) ? Les modifications faites depuis dans l’application seront perdues.',async()=>{await bulkReplace(clone(SEED.data),{params:{...clone(SEED.params),utilisateur:S.params.utilisateur},lists:clone(SEED.lists),catalogue:clone(SEED.catalogue),phase:clone(SEED.phase),rates:clone(SEED.rates)},(i,t)=>$('#imsg').textContent=`${i}/${t}`);toast('Données d’origine rechargées');refresh()});
  $('#clr').onclick=()=>askConfirm('Vider TOUTES les données (les paramètres et listes sont conservés) ? Pensez à exporter une sauvegarde avant.',async()=>{await bulkReplace(Object.fromEntries(Object.keys(ENT).map(e=>[e,[]])),null);toast('Données vidées');refresh()});
  if($('#seedBtn'))$('#seedBtn').onclick=seedDb}
 function askConfirm(txt,fn){$('#modalRoot').innerHTML=`<div class="modal" id="mdl"><div class="box" style="max-width:520px"><h3>Confirmation</h3><p>${esc(txt)}</p><div class="bar" style="justify-content:flex-end;margin:0"><button class="btn" id="cx">Annuler</button><button class="btn p" id="ok">Confirmer</button></div></div></div>`;$('#cx').onclick=closeForm;$('#ok').onclick=()=>{closeForm();fn()}}
-function banner(){return `<div class="ban"><b>La base partagée est vide.</b> Chargez les données du classeur AMM (demandeurs, produits, 7 dossiers, échanges, questions…) pour commencer. <div class="bar" style="margin:10px 0 0"><button class="btn p" id="seedBtn">Charger les données du classeur</button></div><span id="seedMsg" class="mute"></span></div>`}
+function banner(){return `<div class="ban"><b>La base partagée est vide.</b> Chargez les données du classeur AMM (demandeurs, produits, 8 dossiers, échanges, questions…) pour commencer. <div class="bar" style="margin:10px 0 0"><button class="btn p" id="seedBtn">Charger les données du classeur</button></div><span id="seedMsg" class="mute"></span></div>`}
 async function seedDb(){const b=$('#seedBtn');b.disabled=true;await bulkReplace(clone(SEED.data),dbCfgLoaded?null:{params:clone(SEED.params),lists:clone(SEED.lists),catalogue:clone(SEED.catalogue),phase:clone(SEED.phase),rates:clone(SEED.rates)},(i,t)=>{const m=$('#seedMsg');if(m)m.textContent=` ${i}/${t}`});toast('Données chargées')}
+
+
+/* ================= Architecture DKT : par action et par produit ================= */
+const ST=[['À envoyer',['Nouvelle question']],['Chez DKT',['Transmise au demandeur','En attente de réponse','En retard']],['Réponse reçue',['Réponse reçue','En cours de vérification']],['Déposée',["Réponse transmise à l'autorité"]],['Clôturée',['Clôturée']]];
+const NEXT=['Marquer transmise à DKT','Réponse reçue de DKT','Déposée à l’ABREMA','Clôturer'];
+const STC=['var(--acc)','#f3c14b','#5fb8e0','#35a58d','#1f6e5e'];
+const stg=q=>{const i=ST.findIndex(s=>s[1].includes(q.P));return i<0?0:i};
+const Dt=e=>S.data[e]||[];
+const qOf=p=>Dt('QUERIES').filter(q=>C(q).Y===p||IDX.REGISTRE_AMM[q.B]?.G===p);
+const dosOf=p=>Dt('REGISTRE_AMM').filter(d=>d.G===p);
+const isOpen=q=>C(q).S==='Oui';
+const internal=qs=>qs.length>0&&qs.every(q=>/aucun délai indiqué/i.test(q.U||''));
+const minDue=qs=>{const a=qs.filter(isOpen).map(q=>dn(C(q).Q)).filter(x=>x!=null);return a.length?Math.min(...a):null};
+const pl=(n,s)=>n+' '+s+(n>1?'s':'');
+const jj=n=>n<0?pl(-n,'jour')+' de retard':n===0?'aujourd’hui':'dans '+pl(n,'jour');
+const seg=qs=>`<div class="sg" role="img" aria-label="${ST.map((s,i)=>qs.filter(q=>stg(q)===i).length+' '+s[0].toLowerCase()).join(', ')}">${qs.slice().sort((a,b)=>stg(b)-stg(a)).map(q=>`<i class="s${stg(q)}"></i>`).join('')||'<i></i>'}</div>`;
+const legend=()=>`<div class="lg">${ST.map((s,i)=>`<span style="--k:${STC[i]}">${s[0]}</span>`).join('')}</div>`;
+function goP(id,tab){view.name='produit';view.ent=null;view.id=id;view.tab=tab||'q';try{history.replaceState(null,'','#produit-'+id)}catch(e){}snapHot();render();window.scrollTo(0,0)}
+function bindX(){document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>goP(b.dataset.p,b.dataset.t));document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{const[k,x]=b.dataset.nav.split('|');if(k==='reponses'&&x!=null)view.col=+x;go(k)});
+ document.querySelectorAll('[data-adv]').forEach(b=>b.onclick=()=>moveQ(b.dataset.adv,1));document.querySelectorAll('[data-rew]').forEach(b=>b.onclick=()=>moveQ(b.dataset.rew,-1));
+ document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const[e,id]=b.dataset.ed.split('|');openForm(e,IDX[e][id])});document.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>{const[e,k,v,k2,v2]=b.dataset.new.split('|');const pre={[k]:v};if(k2)pre[k2]=v2;openForm(e,null,pre)});bindRows()}
+/* Faire avancer une question : le statut et la date correspondante sont enregistrés ensemble */
+function stepQ(q,dir){const i=stg(q),j=i+dir;if(j<0||j>4)return null;const r=stripCalc(q),t=fromDn(localToday());r.P=ST[j][1][0];
+ if(dir>0){if(j===1&&!r.I)r.I=t;if(j===2){r.L='Oui';if(!r.M)r.M=t}if(j===3&&!r.O)r.O=t}
+ else{if(i===2){r.L='Non';delete r.M}if(i===3)delete r.O}
+ return r}
+async function moveQ(id,dir){if(roGuard())return;const q=IDX.QUERIES[id],r=q&&stepQ(q,dir);if(!r)return;const y=scrollY;
+ try{await putRec('QUERIES',r);await logJ('QUERIES',id,'Modification','Statut : '+q.P+' → '+r.P);toast(id+' : '+r.P);scrollTo(0,y)}catch(e){toast('Échec de l’enregistrement : '+(e?.message||e))}}
+async function moveAll(ids){if(roGuard())return;try{for(const id of ids){const q=IDX.QUERIES[id],r=stepQ(q,1);if(r)await putRec('QUERIES',r)}await logJ('QUERIES',ids.join(', ').slice(0,200),'Modification','Transmission groupée au demandeur');toast(pl(ids.length,'question')+' : transmission enregistrée')}catch(e){toast('Échec : '+(e?.message||e))}}
+function qCard(q,name){const i=stg(q),c=C(q),d=dn(c.Q);return `<article class="q"><header><span><b>${name?esc(c.pn||IDX.PRODUITS[IDX.REGISTRE_AMM[q.B]?.G]?.B||q.B):esc(q.A)}</b> · ${esc(q.F||'')}</span><span>${isOpen(q)&&d!=null?jj(d-TD):esc(ST[i][0])}</span></header><p>${esc(q.G||'')}</p>${q.N?`<div class="need">À fournir : ${esc(q.N)}</div>`:''}
+ <div class="ac">${i<4?`<button class="btn p w" data-adv="${esc(q.A)}">${NEXT[i]}</button>`:''}${i>0?`<button class="btn w" data-rew="${esc(q.A)}">Étape précédente</button>`:''}<button class="btn" data-go="QUERIES|${esc(q.A)}">Détail</button></div></article>`}
+
+/* ---------- Accueil d'un appareil encore vide ---------- */
+function vEmpty(){setTitle('Tableau de bord');const db0=mode==='db';
+ $('#main').innerHTML=`<section class="full" style="margin-top:-14px"><div class="vide"><h1>Importez votre classeur pour afficher le tableau de bord</h1><p>${db0?'La base partagée ne contient encore aucun dossier.':'L’application est installée, mais cet appareil ne contient encore aucun dossier.'}</p>
+ ${isRO()?'<p style="margin-top:18px">Accès en consultation : les données arriveront dès que l’administrateur les aura envoyées.</p>':`<label class="cta" for="fi">Choisir le classeur Excel DKT</label><input type="file" id="fi" accept=".json,.xlsx,.xlsm" class="vh"><p id="imsg" role="status">Fichier .xlsx, ou sauvegarde .json de cette application.</p>`}</div></section>
+ ${STANDALONE&&!syncOn()?'<h2 class="sec">Rejoindre un registre déjà partagé</h2><div class="bar"><button class="btn" id="wScan">Scanner le QR code</button><button class="btn" id="wKey">Saisir un code personnel</button></div>':''}<div style="margin-top:18px">${installCard()}</div>`;
+ if($('#fi'))$('#fi').onchange=onImport;if($('#wScan'))$('#wScan').onclick=scanQR;if($('#wKey'))$('#wKey').onclick=()=>pinScreen('key');if($('#instCard'))$('#instCard').onclick=doInstall}
+/* ---------- Tableau de bord ---------- */
+function vDash(){if(!Object.entries(S.data).some(([e,a])=>e!=='JOURNAL'&&a.length)){vEmpty();return}
+ setTitle('Tableau de bord');const Q=Dt('QUERIES'),O=Q.filter(isOpen),due=minDue(Q),late=O.filter(q=>dn(C(q).Q)!=null&&dn(C(q).Q)<TD).length,n=due==null?null:due-TD;
+ const pO=new Set(O.map(q=>IDX.REGISTRE_AMM[q.B]?.G)).size,todo=[];
+ for(const p of Dt('PRODUITS')){const a=qOf(p.A),x=[0,1,2].map(i=>a.filter(q=>stg(q)===i).length),dd=minDue(a);const w=dd==null?'':(dd-TD<0?'En retard de '+pl(TD-dd,'jour'):'Échéance '+(internal(a.filter(isOpen))?'interne ':'')+'le '+fmtD(fromDn(dd)));const lv=dd!=null&&dd<TD?'r':'o';
+  if(x[2])todo.push([lv,`Déposer ${pl(x[2],'réponse')} à l’ABREMA : ${p.B}`,w,'Ouvrir',`data-p="${p.A}" data-t="q"`,dd??9e9]);
+  if(x[0])todo.push([lv,`Transmettre ${pl(x[0],'question')} à DKT : ${p.B}`,w,'Ouvrir',`data-p="${p.A}" data-t="q"`,(dd??9e9)+.1]);
+  if(x[1]&&!x[0])todo.push([dd!=null&&dd<TD?'r':'',`Relancer DKT pour ${pl(x[1],'réponse')} : ${p.B}`,w,'Ouvrir',`data-p="${p.A}" data-t="q"`,(dd??9e9)+.2])}
+ todo.sort((a,b)=>a[5]-b[5]);const adm=[];
+ for(const f of Dt('FABRICANTS')){if(C(f).Q==='Expiré')adm.push(['r',`Certificat BPF expiré : ${f.B}`,`N° ${f.M||'non renseigné'}, expiré le ${fmtD(f.P)}`,'Mettre à jour',`data-go="FABRICANTS|${f.A}"`]);else if(C(f).Q==='Expire bientôt')adm.push(['o',`Certificat BPF à renouveler : ${f.B}`,`Expire le ${fmtD(f.P)}`,'Ouvrir',`data-go="FABRICANTS|${f.A}"`])}
+ for(const d of Dt('DEMANDEURS'))if(C(d).W!=='Oui')adm.push(['r',`Aucun mandat valide enregistré : ${d.B}`,'Le mandat du représentant local n’est pas dans le registre','Ajouter',`data-new="MANDATS|B|${d.A}"`]);
+ const nv=Dt('REGISTRE_AMM').filter(r=>r.W&&!r.V),nw=Dt('REGISTRE_AMM').filter(r=>!r.W&&C(r).AG==='Oui'),nc=Dt('REGISTRE_AMM').filter(r=>C(r).AG==='Oui'&&C(r).R==='');const nm=a=>a.map(r=>C(r).H).join(', ');
+ if(nv.length)adm.push(['o',`Numéro officiel de dépôt manquant : ${pl(nv.length,'dossier')}`,nm(nv),'Voir','data-nav="controles"']);
+ if(nw.length)adm.push(['o',`Date de dépôt à renseigner : ${pl(nw.length,'dossier')}`,nm(nw),'Voir','data-nav="produits"']);
+ if(nc.length)adm.push(['o',`Checklist CTD à créer : ${pl(nc.length,'dossier')}`,S.catalogue.length+' documents par dossier','Créer','id="ckAll"']);
+ const li=a=>`<div class="todo">${a.map(t=>`<button ${t[4]}><span class="lv ${t[0]}"></span><span><b>${esc(t[1])}</b><small>${esc(t[2])}</small></span><em>${t[3]}</em></button>`).join('')}</div>`;
+ $('#main').innerHTML=`<section class="full" style="margin-top:-14px"><div class="dayz"><div>${n==null?`<h1>Aucune question ABREMA ouverte</h1><p>${pl(Dt('REGISTRE_AMM').length,'dossier')} dans le registre.</p>`:`<div class="big ${n<0?'late':''}">${Math.abs(n)}</div><h1>${n<0?(Math.abs(n)>1?'jours':'jour')+' de retard sur la première échéance ABREMA':(n>1?'jours':'jour')+' avant la prochaine échéance ABREMA'}</h1><p>${pl(O.length,'question')} ouverte${O.length>1?'s':''} sur ${pl(pO,'produit')}, première échéance le ${fmtD(fromDn(due))}${late?`, dont ${late} en retard`:''}.</p>`}</div>
+ <div class="fun">${ST.map((s,i)=>{const k=Q.filter(q=>stg(q)===i).length;return `<button class="s${i}" data-nav="reponses|${i}"><span>${s[0]}</span><b>${k}</b><span class="tk"><i style="width:${Q.length?k/Q.length*100:0}%"></i></span></button>`}).join('')}</div></div></section>
+ <div class="kpis six">${(R=>[['Dossiers AMM',R.length,'produits'],['Dossiers actifs',R.filter(x=>C(x).AG==='Oui').length,'produits'],['En attente de compléments',R.filter(x=>C(x).AF==='Compléments').length,'produits'],['AMM approuvées',R.filter(x=>C(x).AF==='Approuvé').length,'e:DECISIONS_AMM'],['Dossiers en retard',R.filter(x=>C(x).AO==='Oui').length,'alertes'],['Alertes suivies',ALERTS.length,'alertes']])(Dt('REGISTRE_AMM')).map(([l,v,k])=>`<button class="kpi" data-nav="${k}"><b>${v}</b><span>${l}</span></button>`).join('')}</div>${installCard()}
+ ${todo.length?`<h2 class="sec">À faire pour répondre à l’ABREMA</h2>${li(todo)}`:''}${adm.length?`<h2 class="sec">À régulariser dans le registre</h2>${li(adm)}`:''}`;
+ if($('#ckAll'))$('#ckAll').onclick=()=>{if(roGuard())return;askConfirm(`Créer la checklist CTD (${S.catalogue.length} documents, statut « Non reçu ») pour ${pl(nc.length,'dossier')} ?`,()=>genAllChecklists(nc))};
+ if($('#instCard'))$('#instCard').onclick=doInstall;bindX()}
+
+/* ---------- Produits ---------- */
+function vProds(){setTitle('Produits');const f=(view.pq||'').toLowerCase();const L=Dt('PRODUITS').filter(p=>!f||[p.B,p.C,p.H,p.A,p.E].join(' ').toLowerCase().includes(f));
+ $('#main').innerHTML=`<div class="bar"><input class="f" id="pq" type="search" placeholder="Nom, DCI ou classe" aria-label="Rechercher un produit" value="${esc(view.pq||'')}"><button class="btn w" id="np">Nouveau produit</button></div>${legend()}
+ <div class="pg">${L.map(p=>{const a=qOf(p.A),o=a.filter(isOpen),d=minDue(a),r=dosOf(p.A)[0];return `<button class="pc" data-p="${esc(p.A)}"><div><h3>${esc(p.B)}</h3><p>${esc(p.C||'')}${p.E?', '+esc(p.E):''}</p></div>${seg(a)}<div class="ft"><span>${o.length?pl(o.length,'question')+' ouverte'+(o.length>1?'s':''):'Aucune question ouverte'}</span><b>${d==null?'':jj(d-TD)}</b></div><div class="ft"><span>${esc(r?r.AE||'':C(p).W||'')}</span><span class="mute">${r&&C(r).AP?'Étape '+esc(C(r).AP):''}</span></div></button>`}).join('')||'<p class="empty">Aucun produit trouvé.</p>'}</div>`;
+ const i=$('#pq');i.oninput=()=>{view.pq=i.value;const s=i.selectionStart;vProds();const n=$('#pq');n.focus();n.setSelectionRange(s,s)};$('#np').onclick=()=>openForm('PRODUITS',null,{});bindX()}
+function vProd(){const p=IDX.PRODUITS[view.id];if(!p){go('produits');return}setTitle(p.B);const a=qOf(p.A),D=dosOf(p.A),r=D[0],o=a.filter(isOpen),d=minDue(a),t=view.tab||'q',f=IDX.FABRICANTS[p.T];
+ const X=Dt('ECHANGES_AUTORITE').filter(x=>D.some(k=>k.A===x.B)).sort((x,y)=>(String(y.G||y.H)).localeCompare(String(x.G||x.H))||String(y.A).localeCompare(x.A));
+ const T=[['q','Réponses'],['w','Parcours'],['x','Échanges'],['k','Qualité'],['d','Dossier']];let h='';
+ if(t==='q'){const n0=a.filter(q=>stg(q)===0);h=`${a.length?`${legend()}${seg(a)}<div class="bar" style="margin:16px 0">${n0.length>1?`<button class="btn p w" id="all0">Marquer les ${n0.length} questions transmises</button>`:''}<button class="btn" id="cpq">Copier la liste pour DKT</button>${r?`<button class="btn w" data-new="QUERIES|B|${r.A}">Ajouter une question</button>`:''}</div>`:'<p class="empty">Aucune question de l’ABREMA pour ce produit.</p>'}${internal(o)?'<p class="mute">Le courrier ABREMA n’indique aucun délai : l’échéance affichée est interne.</p>':''}${a.slice().sort((x,y)=>stg(x)-stg(y)||String(x.A).localeCompare(y.A)).map(q=>qCard(q)).join('')}`}
+ if(t==='w'){const W=r?Dt('WORKFLOW').filter(x=>x.B===r.A):[];h=r?`<ol class="tl">${(S.lists.Etapes||[]).map((s,i)=>{const w=W.find(x=>x.D===s),st=w?.I||'';return `<li class="${st==='Terminé'?'ok':st==='En cours'?'cur':''}"><span class="n">${i+1}</span><span><b>${esc(s.replace(/^\d+ – /,''))}</b><small>${esc(st||'Non renseignée')}${w?.G?', le '+fmtD(w.G):w?.F?', depuis le '+fmtD(w.F):''}${w?.L?'<br>'+esc(w.L):''}</small></span>${w?`<button class="btn s w" data-ed="WORKFLOW|${w.A}">Modifier</button>`:`<button class="btn s w" data-new="WORKFLOW|B|${r.A}|D|${esc(s)}">Renseigner</button>`}</li>`}).join('')}</ol>`:'<p class="empty">Aucun dossier AMM pour ce produit.</p>'}
+ if(t==='x')h=(r?`<div class="bar"><button class="btn p w" data-new="ECHANGES_AUTORITE|B|${r.A}">Ajouter un échange</button></div>`:'')+(X.map(x=>`<article class="q"><header><span><b>${fmtD(x.G||x.H)}</b> · ${esc(x.F||'')}</span><span>${esc(x.R||'')}</span></header><p><b>${esc(x.I||'')}</b></p>${x.K?`<p>${esc(x.K)}</p>`:''}${x.M?`<div class="need">${esc(x.M)}</div>`:''}<div class="ac"><button class="btn" data-go="ECHANGES_AUTORITE|${x.A}">Détail</button></div></article>`).join('')||'<p class="empty">Aucun échange enregistré.</p>');
+ if(t==='k'){const fx=C(p).fix||[],ck=r?Dt('CHECKLIST_DOCS').filter(x=>x.B===r.A):[],cf=ck.filter(x=>C(x).Q==='Conforme').length;h=`<div class="kpis"><div class="kpi"><b>${Math.round(C(p).AT*100)} %</b><span>Fiche produit complète</span></div><div class="kpi"><b>${ck.length?cf+' / '+ck.length:'–'}</b><span>Documents CTD conformes</span></div><div class="kpi"><b style="${C(p).AO==='Expiré'?'color:#e5484d':''}">${esc(C(p).AO||'–')}</b><span>Certificat BPF${f?.P?', '+fmtD(f.P):''}</span></div></div>
+  ${fx.length?`<h2 class="sec">À compléter</h2><div class="todo w">${fx.map((x,i)=>`<button data-fx="${i}"><span class="lv o"></span><span><b>${esc(x.t)}</b>${x.e==='PRODUITS'&&x.k?`<small>${x.k.map(k=>esc(label('PRODUITS',k))).join(', ')}</small>`:''}</span><em>Saisir</em></button>`).join('')}</div>`:'<p>La fiche produit est complète.</p>'}
+  <h2 class="sec">Documents CTD</h2>${ck.length?tableHTML('CHECKLIST_DOCS',ck,['A','F','I','P','O','Q']):(r?`<p class="mute">La checklist de ce dossier n’est pas encore créée.</p><button class="btn p w" id="gck">Créer la checklist (${S.catalogue.length} documents)</button>`:'')}`}
+ if(t==='d'){const row=(e,x,k)=>{const v=rawVal(e,x,k);return v===''||v==null?'':`<div><dt>${esc(label(e,k))}</dt><dd>${disp(e,x,k)}</dd></div>`};h=`${r?`<h2 class="sec" style="margin-top:0">Dossier ${esc(r.A)}</h2><dl class="dl">${['AE','M','N','W','V','AN','AK','AL','AH','AS','AT','AV'].map(k=>row('REGISTRE_AMM',r,k)).join('')}</dl><div class="bar" style="margin-top:14px"><button class="btn p w" data-ed="REGISTRE_AMM|${r.A}">Modifier le dossier</button><button class="btn" data-go="REGISTRE_AMM|${r.A}">Fiche complète</button><button class="btn w" data-new="PAIEMENTS|B|${r.A}">Ajouter un paiement</button><button class="btn w" data-new="DECISIONS_AMM|B|${r.A}|C|${p.A}">Saisir la décision</button></div>`:`<button class="btn p w" data-new="REGISTRE_AMM|G|${p.A}">Créer le dossier AMM</button>`}
+  <h2 class="sec">Produit ${esc(p.A)}</h2><dl class="dl">${['D','F','G','H','I','K','L','N','O','R','V','AA','AE','Z'].map(k=>row('PRODUITS',p,k)).join('')}</dl><div class="bar" style="margin-top:14px"><button class="btn w" data-ed="PRODUITS|${p.A}">Modifier le produit</button></div>`}
+ $('#main').innerHTML=`<section class="full" style="margin-top:-14px;margin-bottom:0"><div class="phd"><div><button class="bk" data-nav="produits">Tous les produits</button><h1>${esc(p.B)}</h1><p>${esc(p.C||'')}${p.E?', '+esc(p.E):''}${p.F?', '+esc(p.F).toLowerCase():''}</p><p>${esc(r?.AE||C(p).W||'')}${r?.W?', déposé le '+fmtD(r.W):''}</p></div>${d==null?'':`<div class="dd"><b style="${d<TD?'color:var(--acc)':''}">${Math.abs(d-TD)}</b><span>${d<TD?'jours de retard':'jours restants'}, ${fmtD(fromDn(d))}</span></div>`}</div></section>
+ <div class="tb" role="tablist">${T.map(([k,l])=>`<button role="tab" aria-selected="${t===k}" class="${t===k?'on':''}" data-tb="${k}">${l}</button>`).join('')}</div>${h}`;
+ document.querySelectorAll('[data-tb]').forEach(b=>b.onclick=()=>{view.tab=b.dataset.tb;vProd();if(isRO())applyRole()});
+ document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>runFix(C(p).fix[+b.dataset.fx]));if($('#gck'))$('#gck').onclick=()=>genChecklist(r);
+ if($('#all0'))$('#all0').onclick=()=>{const ids=a.filter(q=>stg(q)===0).map(q=>q.A);askConfirm(`Enregistrer la transmission à DKT des ${ids.length} questions de ${p.B} ?`,()=>moveAll(ids))};
+ if($('#cpq'))$('#cpq').onclick=async()=>{const tx=`${p.B} ${p.E||''} – ABREMA\n${X[0]?.I||''}\n${d!=null?(internal(o)?'Échéance interne : ':'Échéance : ')+fmtD(fromDn(d))+'\n':''}\n`+o.map(q=>`- ${q.G}${q.N?'\n  À fournir : '+q.N:''}`).join('\n');try{await navigator.clipboard.writeText(tx);toast('Liste copiée')}catch(e){toast('Copie impossible sur cet appareil')}};
+ bindX()}
+
+/* ---------- Réponses : tableau par étape ---------- */
+function vRep(){setTitle('Réponses à l’ABREMA');const col=view.col||0,fp=view.fp||'';const Q=Dt('QUERIES').filter(q=>!fp||IDX.REGISTRE_AMM[q.B]?.G===fp).sort((a,b)=>(dn(C(a).Q)||9e9)-(dn(C(b).Q)||9e9)||String(a.A).localeCompare(b.A));
+ $('#main').innerHTML=`<div class="bar"><select class="f" id="fp" aria-label="Produit"><option value="">Tous les produits</option>${Dt('PRODUITS').map(p=>`<option value="${esc(p.A)}" ${p.A===fp?'selected':''}>${esc(p.B)}</option>`).join('')}</select><button class="btn" id="qx">Exporter en Excel</button></div>
+ <div class="segs">${ST.map((s,i)=>`<button data-c="${i}" class="${i===col?'on':''}" aria-pressed="${i===col}"><b>${Q.filter(q=>stg(q)===i).length}</b>${s[0]}</button>`).join('')}</div>
+ <div class="bdz">${ST.map((s,i)=>{const L=Q.filter(q=>stg(q)===i);return `<section class="${i===col?'on':''}"><h3><span>${s[0]}</span><span>${L.length}</span></h3>${L.map(q=>qCard(q,1)).join('')||'<p class="mute" style="padding:6px 4px;margin:0">Aucune question à cette étape.</p>'}</section>`}).join('')}</div>`;
+ $('#fp').onchange=e=>{view.fp=e.target.value;vRep()};$('#qx').onclick=()=>exportTable('Questions ABREMA','QUERIES',Q,['A',...FIELDS('QUERIES').map(f=>f.k),...calcKeys('QUERIES')]);
+ document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{view.col=+b.dataset.c;vRep()});bindX()}
+
+/* ---------- Calendrier ---------- */
+function vCal(){setTitle('Calendrier');const E={};const add=(iso,k,t,s,at)=>{const d=dn(iso);if(d==null)return;const id=d+'|'+k;if(E[id])E[id].n++;else E[id]={d,t,s,at,n:1}};
+ for(const q of Dt('QUERIES').filter(isOpen)){const p=IDX.REGISTRE_AMM[q.B]?.G,P=IDX.PRODUITS[p];add(C(q).Q,'q'+p,'Réponse ABREMA : '+(P?.B||q.B),internal([q])?'échéance interne':'délai fixé par l’ABREMA',`data-p="${p}" data-t="q"`)}
+ for(const g of Dt('ENGAGEMENTS').filter(x=>x.H!=='Clos'&&!(x.G&&Dt('QUERIES').some(q=>q.B===x.B&&isOpen(q)&&C(q).Q===x.G))))add(g.G,g.A,g.E,C(IDX.REGISTRE_AMM[g.B]).H||'engagement',`data-go="ENGAGEMENTS|${g.A}"`);
+ for(const f of Dt('FABRICANTS'))add(f.P,f.A,'Expiration du certificat BPF : '+f.B,f.M||'',`data-go="FABRICANTS|${f.A}"`);
+ for(const x of Dt('DECISIONS_AMM'))add(x.H,x.A,'Expiration AMM : '+(C(x).T||x.D||x.A),'',`data-go="DECISIONS_AMM|${x.A}"`);
+ for(const x of Dt('DEMANDEURS'))add(x.N,x.A,'Fin du mandat : '+x.B,'',`data-go="DEMANDEURS|${x.A}"`);
+ for(const x of Dt('CHECKLIST_DOCS'))add(x.N,x.A,'Expiration du document : '+(C(x).F||x.A),C(x).C||'',`data-go="CHECKLIST_DOCS|${x.A}"`);
+ const M={};for(const v of Object.values(E).sort((a,b)=>a.d-b.d)){const k=v.d<TD?'late':fromDn(v.d).slice(0,7);(M[k]=M[k]||[]).push(v)}
+ const mn=k=>new Date(k+'-15T12:00:00Z').toLocaleDateString('fr-FR',{month:'long',timeZone:'UTC'});
+ $('#main').innerHTML=Object.entries(M).sort((a,b)=>a[0]==='late'?-1:b[0]==='late'?1:a[0].localeCompare(b[0])).map(([k,L])=>`<section class="mo"><b>${k==='late'?'Dépassées':mn(k)[0].toUpperCase()+mn(k).slice(1)}<small>${k==='late'?pl(L.length,'échéance'):k.slice(0,4)}</small></b><div>${L.map(v=>`<button class="ev ${v.d<TD?'r':''}" ${v.at}><strong>${fromDn(v.d).slice(8)}</strong><span><b>${esc(v.t)}</b><small>${v.n>1?v.n+' questions, ':''}${esc(v.s)}${v.s?', ':''}${k==='late'?fmtD(fromDn(v.d))+', ':''}${jj(v.d-TD)}</small></span></button>`).join('')}</div></section>`).join('')||'<p class="empty">Aucune échéance enregistrée.</p>';bindX()}
+
+/* ---------- Registres ---------- */
+function vRegs(){setTitle('Registres');const G=[['Suivi des dossiers',['REGISTRE_AMM',...CHILD_ORDER].map(e=>['e:'+e,ENT[e].l,Dt(e).length])],['Référentiels',NAV[2][1].map(([k,l])=>[k,l,Dt(k.slice(2)).length])],['Analyses',[['stats','Statistiques',''],['alertes','Alertes et échéances',ALERTS.length],['controles','Contrôles qualité',''],['rapports','Rapports',''],['portefeuille','Portefeuille','']]],['Administration',NAV[3][1].map(([k,l])=>[k,l,k==='e:JOURNAL'?Dt('JOURNAL').length:''])]];
+ $('#main').innerHTML=`<label for="gs" class="mute">Rechercher dans tout le registre</label><input class="f" id="gs" type="search" placeholder="Produit, référence de courrier, document" style="margin-top:6px"><div id="gr"></div>
+ ${G.map(([g,I])=>{I=I.filter(([k])=>allowedView(k.startsWith('e:')?'entity':k,k.startsWith('e:')?k.slice(2):null));return I.length?`<h2 class="sec">${g}</h2><div class="rg">${I.map(([k,l,n])=>`<button data-nav="${k}"><span>${esc(l)}</span><b>${n}</b></button>`).join('')}</div>`:''}).join('')}<div style="margin-top:34px">${whoCard()}</div>`;
+ $('#gs').oninput=x=>{const q=x.target.value.trim().toLowerCase();if(q.length<2){$('#gr').innerHTML='';return}const R=[];for(const e in ENT){if(!allowedView('detail',e)||e==='PAYS')continue;for(const r of Dt(e))if((JSON.stringify(stripCalc(r))+JSON.stringify({...C(r),fix:0})).toLowerCase().includes(q))R.push([e,r])}
+  $('#gr').innerHTML=`<p class="mute" style="margin:12px 0 4px">${pl(R.length,'résultat')}${R.length>30?', 30 affichés':''}</p><div class="todo">${R.slice(0,30).map(([e,r])=>`<button data-go="${e}|${esc(r.A)}"><span class="lv"></span><span><b>${esc(String(ENT[e].name(r)||r.A).slice(0,140))}</b><small>${esc(ENT[e].s)} ${esc(r.A)}</small></span><em>Ouvrir</em></button>`).join('')}</div>`;bindRows()};
+ bindX();bindWho()}
+
+const TABS=[['dashboard','Tableau<span class="lx"> de bord</span>','<rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/>'],['produits','Produits','<rect x="3" y="8.5" width="18" height="7" rx="3.5"/><path d="M12 8.5v7"/>'],['reponses','Réponses','<path d="M4 4h16v12H9l-5 4z"/><path d="m9 10 2 2 4-4"/>'],['calendrier','Calendrier','<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'],['registres','Registres','<path d="M4 5h16M4 12h16M4 19h16"/>']];
+function renderNav(){const n=view.name,cur=n==='produit'?'produits':['dashboard','produits','reponses','calendrier'].includes(n)?n:'registres';const a=Dt('QUERIES').filter(q=>isOpen(q)).length;
+ $('#tabs').innerHTML=TABS.map(([k,l,p])=>`<button type="button" data-tab="${k}" ${k==='dashboard'?'aria-label="Tableau de bord"':''} class="${cur===k?'on':''}" ${cur===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${l}${k==='reponses'&&a?`<i>${a}</i>`:''}</button>`).join('');
+ for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>go(b.dataset.tab);$('#pt').hidden=n==='dashboard'||n==='produit'}
+function setTitle(t){$('#ttl').textContent=t;document.title=t+' – AMM DKT';if(typeof applyRole==='function'&&STANDALONE)applyRole()}
 
 /* ---------- Aide ---------- */
 function vHelp(){setTitle('Aide');$('#main').innerHTML=`<div class="card" style="max-width:900px">
-<h3>Principes</h3><p>L’application reprend le classeur « AMM Regulatory Management System » : chaque entité (demandeur, laboratoire, fabricant/site, produit, dossier, document, échange, question, paiement, décision, variation, mandat, engagement, étape) a son identifiant unique (APP-001, DOS-0001…) généré automatiquement. Les valeurs en bleu dans les fiches sont calculées (statuts, délais, soldes, niveaux d’alerte) et se mettent à jour seules.</p>
+<h3>Se repérer</h3><p><b>Tableau de bord</b> : prochaine échéance et actions à mener. <b>Produits</b> : une fiche par produit (réponses, parcours, échanges, qualité, dossier). <b>Réponses</b> : chaque question avance de « À envoyer » à « Clôturée » ; la date est enregistrée automatiquement à chaque étape. <b>Calendrier</b> : toutes les échéances. <b>Registres</b> : les bases du classeur, la recherche générale et l’administration.</p><h3>Principes</h3><p>L’application reprend le classeur « AMM Regulatory Management System » : chaque entité (demandeur, laboratoire, fabricant/site, produit, dossier, document, échange, question, paiement, décision, variation, mandat, engagement, étape) a son identifiant unique (APP-001, DOS-0001…) généré automatiquement. Les valeurs en bleu dans les fiches sont calculées (statuts, délais, soldes, niveaux d’alerte) et se mettent à jour seules.</p>
 <p>Le représentant local est un intermédiaire : il ne décide ni n’accepte rien. Les décisions (acceptation, rejet, suspension, approbation) relèvent de l’autorité.</p>
 <h3>Ordre de saisie</h3><p>① Paramètres (devise, taux, seuils, listes, catalogue CTD, responsables) · ② Pays, demandeurs, laboratoires, fabricants · ③ Produits et liens produit ↔ fabricant · ④ Mandats · ⑤ Dossier dans le Registre AMM · ⑥ Depuis la fiche du dossier : « Créer les 8 étapes » et « Générer la checklist CTD », puis ajouter échanges, questions, paiements, engagements · ⑦ Décision officielle dans Décisions / AMM.</p>
 <h3>Règles à ne jamais confondre</h3><p>Réception documentaire ≠ conformité documentaire · Validation interne ≠ acceptation réglementaire · Dépôt ≠ recevabilité ≠ approbation. Les délais des paramètres sont internes et non officiels tant que la réglementation applicable (ABREMA) n’a pas été vérifiée.</p>
@@ -789,7 +952,7 @@ function syncStart(){if(!syncOn())return;applyRole();api({action:'ping'}).then(j
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastPull>120000){lastPull=Date.now();pullSync(true)}});
  addEventListener('online',()=>flush())}
 function syncCard(){if(!STANDALONE)return '';return `<div class="card"><h3>Synchronisation Google Sheets</h3>
- <p>Relie ce téléphone au Google Sheets « AMM Registre – Base de synchronisation » : chaque saisie y est envoyée, et les données des autres téléphones sont récupérées à l’ouverture.</p>
+ <p>Relie ce téléphone au Google Sheets « AMM DKT – Base de synchronisation » : chaque saisie y est envoyée, et les données des autres téléphones sont récupérées à l’ouverture.</p>
  <form id="syF"><div class="fg"><label for="syU">URL de l’application Web (Apps Script)<input class="f" id="syU" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(SY.url)}"></label>
  <label for="syK">Clé de synchronisation<input class="f" id="syK" type="password" autocomplete="off" value="${esc(SY.key)}"></label></div>
  <div class="bar" style="margin:12px 0 0"><button class="btn p">Enregistrer et tester</button><button type="button" class="btn" id="syPull" ${syncOn()?'':'disabled'}>Récupérer depuis Google Sheets</button><button type="button" class="btn w" id="syPush" ${syncOn()?'':'disabled'}>Envoyer tout vers Google Sheets</button>${SY.url?'<button type="button" class="btn d" id="syOff">Déconnecter</button>':''}</div></form>
@@ -823,13 +986,13 @@ addEventListener('appinstalled',()=>{instPrompt=null;toast('Application install�
 function showInstall(){const on=canInstall();const b=document.getElementById('instBtn');if(b){b.hidden=!on;b.style.display=on?'inline-flex':'none'}const p=document.getElementById('pinInst');if(p)p.style.display=on?'flex':'none'}
 async function doInstall(){if(instPrompt){instPrompt.prompt();try{const r=await instPrompt.userChoice;if(r.outcome==='accepted'){toast('Installation en cours…');markInstalled()}}catch(e){}instPrompt=null;showInstall();return}
  const ios=isIOS(),android=/android/i.test(navigator.userAgent);
- $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><div class="box" style="max-width:460px"><h3 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px">Installer AMM Registre</h3>
+ $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><div class="box" style="max-width:460px"><h3 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="40" height="40" style="border-radius:10px">Installer AMM DKT</h3>
  ${ios?`<ol style="padding-left:20px;line-height:1.7"><li>Ouvrez cette page dans <b>Safari</b> (pas Chrome).</li><li>Touchez le bouton <b>Partager</b> (carré avec une flèche vers le haut).</li><li>Choisissez <b>« Sur l’écran d’accueil »</b>, puis <b>Ajouter</b>.</li></ol>`
  :android?`<ol style="padding-left:20px;line-height:1.7"><li>Dans <b>Chrome</b>, touchez le menu <b>⋮</b> en haut à droite.</li><li>Choisissez <b>« Installer l’application »</b> ou <b>« Ajouter à l’écran d’accueil »</b>.</li><li>Confirmez avec <b>Installer</b>.</li></ol>`
- :`<ol style="padding-left:20px;line-height:1.7"><li>Dans <b>Chrome</b> ou <b>Edge</b>, cliquez sur l’icône d’installation (écran avec une flèche) à droite de la barre d’adresse.</li><li>Ou menu <b>⋮</b> → <b>« Installer AMM Registre »</b>.</li></ol>`}
- <p class="mute" style="font-size:13.5px">L’icône bleue <b>AMM</b> apparaîtra ensuite sur l’écran d’accueil ; l’application s’ouvrira en plein écran et fonctionnera hors connexion.</p>
+ :`<ol style="padding-left:20px;line-height:1.7"><li>Dans <b>Chrome</b> ou <b>Edge</b>, cliquez sur l’icône d’installation (écran avec une flèche) à droite de la barre d’adresse.</li><li>Ou menu <b>⋮</b> → <b>« Installer AMM DKT »</b>.</li></ol>`}
+ <p class="mute" style="font-size:13.5px">L’icône verte <b>AMM DKT</b> apparaîtra ensuite sur l’écran d’accueil ; l’application s’ouvrira en plein écran et fonctionnera hors connexion.</p>
  <div class="bar" style="justify-content:flex-end;margin:0"><button class="btn" id="instDone">Déjà installée – masquer l’icône</button><button class="btn p" id="cx">Compris</button></div></div></div>`;$('#cx').onclick=closeForm;$('#instDone').onclick=()=>{closeForm();markInstalled()}}
-function installCard(){if(!STANDALONE)return `<div class="card" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-color:var(--sky)"><div class="av" style="border-radius:14px">AMM</div><div style="flex:1 1 220px"><b>Installer l’application sur un téléphone ou un ordinateur</b><div class="mute" style="font-size:14px">Cette page Claude ne s’installe pas. La version installable (icône sur l’écran d’accueil, hors connexion, code d’accès DKT) est ici : <span style="overflow-wrap:anywhere">${APP_URL}</span></div></div><a class="btn p" href="${APP_URL}" target="_blank" rel="noopener" style="text-decoration:none">Ouvrir la version installable</a></div>`;if(!canInstall())return '';return `<div class="card" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-color:var(--sky)"><img src="icon-192.png" alt="Icône AMM Registre" width="56" height="56" style="border-radius:14px;flex:none"><div style="flex:1 1 200px"><b>Installez l’application sur cet appareil</b><div class="mute" style="font-size:14px">Icône sur l’écran d’accueil, ouverture en plein écran, fonctionnement hors connexion.</div></div><button class="btn p" id="instCard">Installer l’application</button></div>`}
+function installCard(){if(!STANDALONE)return '';if(!canInstall())return '';return `<div class="card" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-color:var(--sky)"><img src="icon-192.png" alt="Icône AMM DKT" width="56" height="56" style="border-radius:14px;flex:none"><div style="flex:1 1 200px"><b>Installez l’application sur cet appareil</b><div class="mute" style="font-size:14px">Icône sur l’écran d’accueil, ouverture en plein écran, fonctionnement hors connexion.</div></div><button class="btn p" id="instCard">Installer l’application</button></div>`}
 
 /* ---------- QR code d'installation / connexion ---------- */
 const b64e=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -864,7 +1027,7 @@ async function scanQR(){try{await loadScript('jsQR.js')}catch(e){toast('Lecteur 
  try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch(e){$('#qrM').textContent='Accès à la caméra refusé ou impossible. Scannez plutôt le code avec l’appareil photo du téléphone.';return}
  const v=$('#qrV'),c=$('#qrC'),ctx=c.getContext('2d',{willReadFrequently:true});v.srcObject=scanStream;await v.play().catch(()=>{});
  const tick=async()=>{if(!scanStream)return;if(v.readyState>=2){c.width=v.videoWidth;c.height=v.videoHeight;ctx.drawImage(v,0,0);const code=jsQR(ctx.getImageData(0,0,c.width,c.height).data,c.width,c.height);
-   if(code&&code.data){if(applyConnect(code.data)){stopScan();closeForm();toast('Appareil connecté – récupération des données…');await pullSync(false);if(view.name==='donnees')vData();return}else $('#qrM').textContent='Ce QR code n’est pas un code de connexion AMM Registre.'}}
+   if(code&&code.data){if(applyConnect(code.data)){stopScan();closeForm();toast('Appareil connecté – récupération des données…');await pullSync(false);if(view.name==='donnees')vData();return}else $('#qrM').textContent='Ce QR code n’est pas un code de connexion AMM DKT.'}}
   requestAnimationFrame(tick)};tick()}
 const BOOT_CONNECT=STANDALONE&&applyConnect(location.hash);
 if(BOOT_CONNECT){try{history.replaceState(null,'',location.pathname)}catch(e){}}
@@ -893,7 +1056,7 @@ async function qrSvg(text){await loadScript('qrcode.js');const q=qrcode(0,'M');q
 async function loadUsers(){ACC_ERR='';try{const j=await api({action:'users_list'});ACC_USERS=j.users||[]}catch(e){ACC_USERS=[];ACC_ERR=String(e.message||e)}if(view.name==='acces')vAcces()}
 function vAcces(){setTitle('Accès des responsables');
  const intro=`<p>Créez ici un <b>code d’accès personnel</b> pour chaque Responsable. Avec ce code, il <b>consulte</b> le registre (tableau de bord, dossiers, alertes, rapports, exports) mais <b>ne peut rien modifier</b> : le script Google refuse toute modification venant d’un code de consultation. Vous pouvez révoquer un code à tout moment.</p>`;
- if(!STANDALONE){$('#main').innerHTML=`<div class="card"><h3>Accès des responsables</h3>${intro}<p class="mute">Cette gestion se fait dans l’application installée (https://sentinelhub26.github.io/AMM-Registre/), reliée au Google Sheets.</p></div>`;return}
+ if(!STANDALONE){$('#main').innerHTML=`<div class="card"><h3>Accès des responsables</h3>${intro}<p class="mute">Dans cette version, l’accès se gère avec le bouton Partager de la page. Les codes personnels n’existent que dans la version installable, reliée au Google Sheets.</p></div>`;return}
  if(!syncOn()){$('#main').innerHTML=`<div class="card"><h3>Accès des responsables</h3>${intro}<p class="miss-note">Connectez d’abord cet appareil au Google Sheets avec la clé administrateur (Import / export → Synchronisation).</p><a class="btn p" href="#donnees" data-k="donnees" style="text-decoration:none">Configurer la synchronisation</a></div>`;return}
  if(isRO()){$('#main').innerHTML=`<div class="card"><h3>Accès des responsables</h3><p>Réservé à l’administrateur. Cet appareil est en consultation.</p></div>`;return}
  if(ACC_USERS===null){$('#main').innerHTML=`<div class="card"><h3>Accès des responsables</h3><p class="mute">Chargement de la liste…</p></div>`;loadUsers();return}
@@ -932,7 +1095,7 @@ async function showUserCode(nom,c){const link=linkWithKey(c);let svg='';try{svg=
 /* ---------- Connexion par code personnel (Responsable / administrateur) ---------- */
 const DEFAULT_SYNC_URL='https://script.google.com/macros/s/AKfycbyGV5azNdbrrdb2QnH_s42UyWY4h2WUkrF9Jj60rMeNgXvNn_zT87QLwpAZrmH-NrNQ/exec';
 async function keyLogin(code,setPin){const prev={url:SY.url,key:SY.key,role:SY.role,who:SY.who};
- SY.url=SY.url||DEFAULT_SYNC_URL;SY.key=code;
+ if(!SY.url&&!DEFAULT_SYNC_URL)throw new Error('cet appareil n’est pas encore relié au Google Sheets DKT. Scannez le QR code fourni par l’administrateur.');SY.url=SY.url||DEFAULT_SYNC_URL;SY.key=code;
  try{const j=await api({action:'ping'});
   if(prev.key&&prev.key!==code&&j.role==='lecteur')SY.queue=[];
   SY.role=j.role||'admin';SY.who=j.role==='admin'?'':(typeof j.utilisateur==='string'?j.utilisateur:'');SY.readKey=j.cleLecture||'';if(SY.role==='admin')SY.adminKey=code;SY.err='';saveSync();
@@ -953,7 +1116,7 @@ function pinInit(){pinScreen(getPin()?'unlock':'set');document.addEventListener(
 function pinScreen(kind){const old=document.getElementById('pinOv');if(old)old.remove();const ov=document.createElement('div');ov.id='pinOv';
  ov.style.cssText='position:fixed;inset:0;z-index:100;background:#0a2540;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px';
  const set=kind==='set'||kind==='upgrade';const canCancel=(kind==='set'||kind==='key')&&!!getPin();
- ov.innerHTML=`<form id="pinF" style="width:100%;max-width:340px;text-align:center"><div style="font-size:34px;font-weight:300;line-height:1.1">AMM Registre</div><p style="color:#8fd3ff;margin:6px 0 22px">${esc(S.params.repLocal||'Gestion réglementaire')}</p>
+ ov.innerHTML=`<form id="pinF" style="width:100%;max-width:340px;text-align:center"><div style="font-size:34px;font-weight:300;line-height:1.1">AMM DKT</div><p style="color:#8fd3ff;margin:6px 0 22px">${esc(S.params.repLocal||'Gestion réglementaire')}</p>
  <p id="pinMsg" style="margin:0 0 10px">${kind==='key'?'Entrez le <b>code personnel</b> fourni par l’administrateur (ex. DKT-XXXXXX). Il servira aussi à déverrouiller l’application sur cet appareil.':set?(kind==='upgrade'?'Nouvelle règle : le code d’accès doit commencer par <b>DKT</b>. Choisissez un nouveau code (DKT suivi d’au moins 3 caractères).':'Choisissez un code d’accès commençant par <b>DKT</b>, suivi d’au moins 3 caractères (lettres, chiffres ou symboles)'):'Entrez votre code d’accès<br><span style="font-size:13px;color:#b9d3ea">Code de cet appareil, ou code personnel fourni par l’administrateur</span>'}</p>
  <input id="pin1" class="f" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" style="text-align:center;font-size:22px;letter-spacing:4px;background:#12355a;color:#fff;border-color:#1f4266" aria-label="Code d’accès"><label style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px;font-size:13.5px;color:#b9d3ea"><input type="checkbox" id="pinNum" style="width:18px;height:18px"> Clavier numérique</label>
  ${set?'<input id="pin2" class="f" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="Confirmer" style="margin-top:10px;text-align:center;font-size:22px;letter-spacing:4px;background:#12355a;color:#fff;border-color:#1f4266" aria-label="Confirmer le code PIN">':''}
@@ -968,7 +1131,7 @@ function pinScreen(kind){const old=document.getElementById('pinOv');if(old)old.r
  if(ov.querySelector('#pinKey'))ov.querySelector('#pinKey').onclick=()=>pinScreen('key');if(ov.querySelector('#pinBack'))ov.querySelector('#pinBack').onclick=()=>pinScreen('set');
  if(kind==='unlock')ov.querySelector('#pinLost').onclick=()=>{msg.innerHTML='Le code ne peut pas être récupéré. Pour le réinitialiser, il faut <b>effacer toutes les données</b> de l’application sur ce téléphone (vous pourrez ensuite réimporter une sauvegarde .json ou le classeur).<br><button type="button" id="pinWipe" class="btn d" style="margin-top:10px;background:#fff">Effacer les données et réinitialiser</button>';ov.querySelector('#pinWipe').onclick=()=>{try{localStorage.removeItem(PINKEY);localStorage.removeItem(LSKEY)}catch(e){}location.reload()}};
  ov.querySelector('#pinF').onsubmit=async ev=>{ev.preventDefault();const a=i1.value.trim();
-  if(set&&(!a.startsWith('DKT')||a.length<6||a.length>20||/\s/.test(a))){msg.innerHTML=!a.startsWith('DKT')?'Le code doit commencer par <b>DKT</b> (en majuscules).':'Le code doit comporter de 6 à 20 caractères (DKT + au moins 3), sans espace.';return}
+  if(set&&(!a.startsWith('DKT')||a.length<6||a.length>20||/\s/.test(a))){msg.innerHTML=!a.startsWith('DKT')?'Le code doit commencer par <b>DKT</b> (en majuscules).':'Le code doit comporter de 9 à 20 caractères (DKT + au moins 3), sans espace.';return}
   if(set){WHO.since=Date.now();if(ov.querySelector('#pin2').value.trim()!==a){msg.textContent='Les deux codes ne correspondent pas.';return}try{localStorage.setItem(PINKEY,await hashPin(a));localStorage.setItem('amm-pin-dkt','1')}catch(e){}ov.remove();toast('Code d’accès enregistré');render();if(!localName()&&!SY.who)setTimeout(askName,250)}
   else if(kind==='key'||(await hashPin(a))!==getPin()){if(a.length<6){msg.textContent='Code incorrect.';i1.value='';i1.focus();return}msg.textContent='Vérification du code auprès du serveur…';try{const j=await keyLogin(a,kind==='key'&&!getPin());ov.remove();WHO.since=Date.now();render();toast(j.utilisateur?'Bienvenue '+j.utilisateur+' (consultation)':(j.role==='admin'?'Connecté en administrateur':'Connecté en consultation'));if(!localName()&&!SY.who)setTimeout(askName,250)}catch(e){msg.textContent=/invalide/i.test(e.message)?'Code incorrect (ni le code de cet appareil, ni un code personnel valide).':'Connexion impossible : '+e.message;i1.value='';i1.focus()}return}
   else{if(await hashPin(a)===getPin()){ov.remove();WHO.since=Date.now();if(SY.adminKey&&SY.key!==SY.adminKey){SY.key=SY.adminKey;SY.role='admin';SY.who='';SY.queue=[];saveSync();applyRole();pullSync(true);toast('Session administrateur')}render();if(!localName()&&!SY.who)setTimeout(askName,250);let ok=false;try{ok=localStorage.getItem('amm-pin-dkt')==='1'}catch(e){}if(!ok)pinScreen('upgrade')}else{msg.textContent='Code incorrect.';i1.value='';i1.focus()}}}}
