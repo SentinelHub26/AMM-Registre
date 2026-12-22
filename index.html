@@ -13,12 +13,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AMM Registre">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--bg:light-dark(#f4f7fb,#07182b);--card:light-dark(#fff,#0e2238);--ink:light-dark(#0b1a2b,#e8f0f8);--mute:light-dark(#5a6b7e,#93a7bc);--line:light-dark(#dde5ee,#1e3550);--red:#e5484d;--org:#f08c2e;--yel:#e7b416;--grn:#2f9e6b;--soft:light-dark(#eef4fa,#132b45)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Times New Roman",Tinos,Times,serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:light-dark(#1560b8,var(--sky))}
 .scroll{overflow-x:auto}
@@ -196,7 +196,7 @@ table.stack td>*{grid-column:2}table.stack td.id:first-child{font-size:16px}.rn{
 .six{margin:18px 0 0;grid-template-columns:repeat(6,minmax(0,1fr))}.six .kpi{text-align:left;cursor:pointer;min-height:84px;align-content:start}.six .kpi:hover{border-color:var(--field)}.six+.card{margin-top:18px}
 @media(max-width:900px){.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.six{grid-template-columns:repeat(2,minmax(0,1fr))}}
-:root{--ft:"Hanken Grotesk",system-ui,sans-serif}
+:root{--ft:"Times New Roman",Tinos,Times,serif}
 body{font-size-adjust:.49}
 
 @media(max-width:900px){.hd{gap:10px}#tabs button{padding:0 9px}}
@@ -210,6 +210,7 @@ body{font-size-adjust:.49}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 #tabs button{white-space:nowrap}#tabs .lx{margin-left:-4px}@media(max-width:900px){.lx{display:none}}
 </style>
+<style>body{font-size-adjust:.49}</style>
 <main id="main"><p class="mute">Chargement…</p></main>
 </div></div>
 <div id="modalRoot"></div><div id="modal2"></div>
