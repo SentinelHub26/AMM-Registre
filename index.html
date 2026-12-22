@@ -447,7 +447,7 @@ function disp(e,r,k,html=true){
 /* ---------- Stockage ---------- */
 function stripCalc(r){const o={};for(const k in r)if(k!=='__c')o[k]=r[k];return o}
 function cfgObj(){return{params:S.params,lists:S.lists,catalogue:S.catalogue,phase:S.phase,rates:S.rates}}
-function saveLocal(){if(mode!=='local')return;try{localStorage.setItem(LSKEY,JSON.stringify({...cfgObj(),data:Object.fromEntries(Object.entries(S.data).map(([e,a])=>[e,a.map(stripCalc)]))}))}catch(e){}}
+function saveLocal(){if(mode!=='local')return;try{localStorage.setItem(dk(),JSON.stringify({...cfgObj(),data:Object.fromEntries(Object.entries(S.data).map(([e,a])=>[e,a.map(stripCalc)]))}))}catch(e){}}
 const docId=(e,id)=>`rec/${e}__${String(id).replace(/[^\w-]/g,'_')}`;
 async function putRec(e,r){if(e!=='JOURNAL'&&isRO())throw new Error('consultation uniquement');if(e==='JOURNAL'&&isRO())return;const clean=stripCalc(r);if(mode==='db'){await db.doc(docId(e,r.A)).set({ent:e,d:JSON.stringify(clean)})}else{const a=S.data[e]=S.data[e]||[];const i=a.findIndex(x=>x.A===r.A);if(i>=0)a[i]=clean;else a.push(clean);saveLocal();queueOp({action:'upsert',ent:e,keys:keysOf(e),labels:labelsOf(e),rec:clean});refresh()}}
 async function delRec(e,id){if(mode==='db'){await db.doc(docId(e,id)).delete()}else{S.data[e]=(S.data[e]||[]).filter(x=>x.A!==id);saveLocal();queueOp({action:'delete',ent:e,id});refresh()}}
@@ -461,7 +461,10 @@ async function bulkReplace(data,cfg,prog){
 function nextId(e){const m=ENT[e];let mx=0;for(const r of S.data[e]||[]){const n=parseInt(String(r.A).replace(m.p,''));if(n>mx)mx=n}return m.p+String(mx+1).padStart(m.n,'0')}
 async function logJ(ent,id,act,det){if(ent==='JOURNAL'||isRO())return;const r={A:nextId('JOURNAL'),B:nowStamp(),C:whoName(),D:ent,E:id,F:act,G:det||''};(S.data.JOURNAL=S.data.JOURNAL||[]).push(r);await putRec('JOURNAL',r)}
 
-function initLocal(){mode='local';let st=null;try{st=JSON.parse(localStorage.getItem(LSKEY)||'null')}catch(e){}
+/* Un compte « laboratoire » travaille dans un espace séparé : les données complètes de l'appareil ne lui sont jamais montrées */
+function dk(){return LSKEY+(SY.lab?'-lab':'')}
+function setLab(l){l=l||'';if((SY.lab||'')===l)return;SY.lab=l;saveSync();if(l)try{localStorage.removeItem(LSKEY+'-lab')}catch(e){}view.name='dashboard';view.ent=null;view.id=null;view.lab='';view.fp='';view.pq='';initLocal()}
+function initLocal(){mode='local';let st=null;try{st=JSON.parse(localStorage.getItem(dk())||'null')}catch(e){}
  S=st&&st.data?st:clone(SEED);S.lists=S.lists||{};for(const k in SEED.lists)if(!(k in S.lists))S.lists[k]=clone(SEED.lists[k]);for(const e in ENT)S.data[e]=S.data[e]||[];for(const k in SEED.params)if(!(k in S.params))S.params[k]=SEED.params[k];refresh()}
 async function initDb(){
  let d=null;try{d=await window.claude?.use?.('db')}catch(e){}
@@ -481,12 +484,12 @@ async function initDb(){
 const NAV=[['Pilotage',[['dashboard','Tableau de bord'],['alertes','Alertes & échéances'],['controles','Contrôles qualité'],['rapports','Rapports'],['portefeuille','Portefeuille par laboratoire']]],
  ['Dossiers',['REGISTRE_AMM',...CHILD_ORDER].map(e=>['e:'+e,ENT[e].l])],
  ['Référentiels',['DEMANDEURS','LABORATOIRES','FABRICANTS','PRODUITS','MANDATS','PAYS','LIENS_DEM_LABO','LIENS_PROD_FAB'].map(e=>['e:'+e,ENT[e].l])],
- ['Administration',[['parametres','Paramètres & listes'],['acces','Accès des responsables'],['e:JOURNAL','Journal'],['donnees','Import / export'],['aide','Aide']]]];
+ ['Administration',[['parametres','Paramètres & listes'],['acces','Accès des utilisateurs'],['e:JOURNAL','Journal'],['donnees','Import / export'],['aide','Aide']]]];
 const RO_VIEWS=new Set(['dashboard','produits','produit','reponses','calendrier','registres','stats','alertes','controles','rapports','portefeuille']);
 const roEnts=()=>new Set(['REGISTRE_AMM',...CHILD_ORDER]);
 const ADMIN_VIEWS=new Set(['parametres','acces','donnees','aide']);
 function isAdminUser(){if(STANDALONE)return !syncOn()||SY.role==='admin';return !WHO.claude||WHO.role==='Propriétaire'}
-function allowedView(name,ent){if(!isAdminUser()&&(ADMIN_VIEWS.has(name)||((name==='entity'||name==='detail')&&ent==='JOURNAL')))return false;if(typeof isRO!=='function'||!isRO())return true;if(name==='entity'||name==='detail')return roEnts().has(ent);return RO_VIEWS.has(name)}
+function allowedView(name,ent){if(!isAdminUser()&&(ADMIN_VIEWS.has(name)||((name==='entity'||name==='detail')&&ent==='JOURNAL')))return false;if(typeof isRO!=='function'||!isRO())return true;if(SY.lab&&(name==='controles'||name==='portefeuille'))return false;if(name==='entity'||name==='detail')return roEnts().has(ent);return RO_VIEWS.has(name)}
 function go(k,id){{const nm=k.startsWith('e:')?(id?'detail':'entity'):k,en=k.startsWith('e:')?k.slice(2):null;if(!allowedView(nm,en)){toast('Non accessible en consultation');return}}view.q='';view.f='';view.sort=null;if(k.startsWith('e:')){view.name='entity';view.ent=k.slice(2)}else view.name=k;if(id){view.name='detail';view.id=id}
  const h=view.name==='detail'?view.ent+'-'+view.id:view.name==='entity'?view.ent:view.name;try{history.replaceState(null,'','#'+h.replace(/_/g,'-').replace(/[^A-Za-z0-9-]/g,''))}catch(e){}snapHot()
  $('#side').classList.remove('open');render();window.scrollTo(0,0)}
@@ -838,6 +841,7 @@ function vDash(){if(!Object.entries(S.data).some(([e,a])=>e!=='JOURNAL'&&a.lengt
  setTitle('Tableau de bord');const Q=Dt('QUERIES'),O=Q.filter(isOpen),due=minDue(Q),late=O.filter(q=>dn(C(q).Q)!=null&&dn(C(q).Q)<TD).length,n=due==null?null:due-TD;
  const pO=new Set(O.map(q=>IDX.REGISTRE_AMM[q.B]?.G)).size,todo=[];
  for(const p of Dt('PRODUITS')){const a=qOf(p.A),x=[0,1,2].map(i=>a.filter(q=>stg(q)===i).length),dd=minDue(a);const w=dd==null?'':(dd-TD<0?'En retard de '+pl(TD-dd,'jour'):'Échéance '+(internal(a.filter(isOpen))?'interne ':'')+'le '+fmtD(fromDn(dd)));const lv=dd!=null&&dd<TD?'r':'o';
+  if(SY.lab){const nr=x[0]+x[1];if(nr)todo.push([lv,`Préparer ${pl(nr,'réponse')} : ${p.B}`,w,'Ouvrir',`data-p="${p.A}" data-t="q"`,dd??9e9]);if(x[2])todo.push(['',`${pl(x[2],'réponse')} en cours de dépôt par ${S.params.repLocal||'le représentant local'} : ${p.B}`,w,'Ouvrir',`data-p="${p.A}" data-t="q"`,(dd??9e9)+.3]);continue}
   if(x[2])todo.push([lv,`Déposer ${pl(x[2],'réponse')} à l’ABREMA : ${p.B}`,w,'Ouvrir',`data-p="${p.A}" data-t="q"`,dd??9e9]);
   if(x[0])todo.push([lv,`Transmettre ${pl(x[0],'question')} ${auLab(p)} : ${p.B}`,w,'Ouvrir',`data-p="${p.A}" data-t="q"`,(dd??9e9)+.1]);
   if(x[1]&&!x[0])todo.push([dd!=null&&dd<TD?'r':'',`Relancer ${labName(p)||'le laboratoire'} pour ${pl(x[1],'réponse')} : ${p.B}`,w,'Ouvrir',`data-p="${p.A}" data-t="q"`,(dd??9e9)+.2])}
@@ -849,10 +853,10 @@ function vDash(){if(!Object.entries(S.data).some(([e,a])=>e!=='JOURNAL'&&a.lengt
  if(nw.length)adm.push(['o',`Date de dépôt à renseigner : ${pl(nw.length,'dossier')}`,nm(nw),'Voir','data-nav="produits"']);
  if(nc.length)adm.push(['o',`Checklist CTD à créer : ${pl(nc.length,'dossier')}`,S.catalogue.length+' documents par dossier','Créer','id="ckAll"']);
  const li=a=>`<div class="todo">${a.map(t=>`<button ${t[4]}><span class="lv ${t[0]}"></span><span><b>${esc(t[1])}</b><small>${esc(t[2])}</small></span><em>${t[3]}</em></button>`).join('')}</div>`;
- $('#main').innerHTML=`<section class="full" style="margin-top:-14px"><div class="dayz"><div>${n==null?`<h1>Aucune question ABREMA ouverte</h1><p>${pl(Dt('REGISTRE_AMM').length,'dossier')} dans le registre.</p>`:`<div class="big ${n<0?'late':''}">${Math.abs(n)}</div><h1>${n<0?(Math.abs(n)>1?'jours':'jour')+' de retard sur la première échéance ABREMA':(n>1?'jours':'jour')+' avant la prochaine échéance ABREMA'}</h1><p>${pl(O.length,'question')} ouverte${O.length>1?'s':''} sur ${pl(pO,'produit')}, première échéance le ${fmtD(fromDn(due))}${late?`, dont ${late} en retard`:''}.</p>`}<p style="margin-top:8px">${esc(S.params.repLocal||'')}, représentant local de ${pl(Dt('LABORATOIRES').length,'laboratoire')}</p></div>
+ $('#main').innerHTML=`<section class="full" style="margin-top:-14px"><div class="dayz"><div>${n==null?`<h1>Aucune question ABREMA ouverte</h1><p>${pl(Dt('REGISTRE_AMM').length,'dossier')} dans le registre.</p>`:`<div class="big ${n<0?'late':''}">${Math.abs(n)}</div><h1>${n<0?(Math.abs(n)>1?'jours':'jour')+' de retard sur la première échéance ABREMA':(n>1?'jours':'jour')+' avant la prochaine échéance ABREMA'}</h1><p>${pl(O.length,'question')} ouverte${O.length>1?'s':''} sur ${pl(pO,'produit')}, première échéance le ${fmtD(fromDn(due))}${late?`, dont ${late} en retard`:''}.</p>`}<p style="margin-top:8px">${SY.lab?esc(SY.labN||'')+', représenté par '+esc(S.params.repLocal||''):esc(S.params.repLocal||'')+', représentant local de '+pl(Dt('LABORATOIRES').length,'laboratoire')}</p></div>
  <div class="fun">${ST.map((s,i)=>{const k=Q.filter(q=>stg(q)===i).length;return `<button class="s${i}" data-nav="reponses|${i}"><span>${s[0]}</span><b>${k}</b><span class="tk"><i style="width:${Q.length?k/Q.length*100:0}%"></i></span></button>`}).join('')}</div></div></section>
  <div class="kpis six">${(R=>[['Dossiers AMM',R.length,'produits'],['Dossiers actifs',R.filter(x=>C(x).AG==='Oui').length,'produits'],['En attente de compléments',R.filter(x=>C(x).AF==='Compléments').length,'produits'],['AMM approuvées',R.filter(x=>C(x).AF==='Approuvé').length,'e:DECISIONS_AMM'],['Dossiers en retard',R.filter(x=>C(x).AO==='Oui').length,'alertes'],['Alertes suivies',ALERTS.length,'alertes']])(Dt('REGISTRE_AMM')).map(([l,v,k])=>`<button class="kpi" data-nav="${k}"><b>${v}</b><span>${l}</span></button>`).join('')}</div>${installCard()}
- <h2 class="sec">Laboratoires représentés</h2><div class="todo">${labs().filter(l=>l.id!=='?'||l.P.length).map(l=>`<button data-lab="${esc(l.id)}"><span class="lv ${l.late?'r':l.o?'o':''}"></span><span><b>${esc(l.n)}</b><small>${[l.c,pl(l.P.length,'produit'),l.o?pl(l.o,'question')+(l.o>1?' ouvertes':' ouverte'):'aucune question ouverte',l.late?l.late+' en retard':'',l.due!=null?'prochaine échéance '+jj(l.due-TD):''].filter(Boolean).map(esc).join(', ')}</small></span><em>Voir</em></button>`).join('')}</div>${todo.length?`<h2 class="sec">À faire pour répondre à l’ABREMA</h2>${li(todo)}`:''}${adm.length?`<h2 class="sec">À régulariser dans le registre</h2>${li(adm)}`:''}`;
+ ${SY.lab?"":`<h2 class="sec">Laboratoires représentés</h2>`}<div class="todo">${(SY.lab?[]:labs()).filter(l=>l.id!=='?'||l.P.length).map(l=>`<button data-lab="${esc(l.id)}"><span class="lv ${l.late?'r':l.o?'o':''}"></span><span><b>${esc(l.n)}</b><small>${[l.c,pl(l.P.length,'produit'),l.o?pl(l.o,'question')+(l.o>1?' ouvertes':' ouverte'):'aucune question ouverte',l.late?l.late+' en retard':'',l.due!=null?'prochaine échéance '+jj(l.due-TD):''].filter(Boolean).map(esc).join(', ')}</small></span><em>Voir</em></button>`).join('')}</div>${todo.length?`<h2 class="sec">À faire pour répondre à l’ABREMA</h2>${li(todo)}`:''}${adm.length&&!isRO()?`<h2 class="sec">À régulariser dans le registre</h2>${li(adm)}`:''}`;
  if($('#ckAll'))$('#ckAll').onclick=()=>{if(roGuard())return;askConfirm(`Créer la checklist CTD (${S.catalogue.length} documents, statut « Non reçu ») pour ${pl(nc.length,'dossier')} ?`,()=>genAllChecklists(nc))};
  if($('#instCard'))$('#instCard').onclick=doInstall;bindX()}
 
@@ -938,7 +942,7 @@ async function api(body){const k0=SY.key;const r=await fetch(SY.url,{method:'POS
   let why='réponse inattendue';if(/accounts\.google|connexion|sign in|se connecter/.test(low))why='Google demande une connexion : réglez « Qui a accès » sur « Tout le monde » puis redéployez';
   else if(/introuvable|not found|dopost|doget/.test(low))why='le script déployé ne contient pas le code AMM : collez-le, enregistrez, puis Gérer les déploiements → Nouvelle version';
   else if(/autoris|authoriz|permission/.test(low))why='le script n’est pas autorisé : exécutez la fonction « autoriser » dans Apps Script';
-  throw new Error(why+(t?' (page reçue : « '+t.trim().slice(0,80)+' »)':''))}if(SY.key!==k0)throw new Error('session changée');if(j.role==='admin'&&SY.key&&SY.adminKey!==SY.key){SY.adminKey=SY.key;saveSync()}if(j.role&&j.role!==SY.role){SY.role=j.role;saveSync();applyRole()}if(typeof j.utilisateur==='string'&&j.utilisateur!==SY.who){SY.who=j.utilisateur;saveSync()}if(!j.ok)throw new Error(j.erreur||'erreur du script');return j}
+  throw new Error(why+(t?' (page reçue : « '+t.trim().slice(0,80)+' »)':''))}if(SY.key!==k0)throw new Error('session changée');if(j.role==='admin'&&SY.key&&SY.adminKey!==SY.key){SY.adminKey=SY.key;saveSync()}if(j.role&&j.role!==SY.role){SY.role=j.role;saveSync();applyRole()}if(typeof j.utilisateur==='string'&&j.utilisateur!==SY.who){SY.who=j.utilisateur;saveSync()}if(!j.ok)throw new Error(j.erreur||'erreur du script');if(j.version)SY.ver=j.version;if(typeof j.laboratoire==='string'){SY.labN=j.laboratoireNom||'';setLab(j.laboratoire)}return j}
 function syncStatus(){const el=$('#syncInfo');if(!el||!STANDALONE)return;const n=SY.queue.length;
  el.textContent=`Situation au ${fmtD(fromDn(TD))} · `+(!syncOn()?'non synchronisé':SY.err?'⚠ synchro en échec':n?`${n} envoi(s) en attente`:'synchronisé ✓'+(SY.last?' '+SY.last.slice(11):''))}
 function queueOp(op){if(!syncOn())return;if(op.action==='cfg')SY.queue=SY.queue.filter(x=>x.action!=='cfg');SY.queue.push(op);saveSync();syncStatus();flush()}
@@ -972,7 +976,7 @@ function bindSync(){if(!$('#syF'))return;const msg=$('#syMsg');
  if($('#syPull'))$('#syPull').onclick=()=>askConfirm('Remplacer les données de ce téléphone par celles du Google Sheets ?',async()=>{await pullSync(false);vData()});
  if($('#syPush'))$('#syPush').onclick=()=>askConfirm('Remplacer le contenu du Google Sheets par les données de ce téléphone ?',async()=>{msg.textContent='Envoi…';try{await pushAll();toast('Google Sheets mis à jour');vData()}catch(e){msg.textContent='Échec : '+e.message}});
  $('#syQR').onclick=showQR;$('#syScan').onclick=scanQR;
- if($('#syOff'))$('#syOff').onclick=()=>{SY.url='';SY.key='';SY.queue=[];SY.err='';SY.role='';SY.readKey='';SY.who='';SY.adminKey='';saveSync();applyRole();syncStatus();vData()}}
+ if($('#syOff'))$('#syOff').onclick=()=>{SY.url='';SY.key='';SY.queue=[];SY.err='';SY.role='';SY.readKey='';SY.who='';SY.adminKey='';SY.back=null;setLab('');saveSync();applyRole();syncStatus();vData()}}
 
 /* ---------- Installation de l'application (icône) ---------- */
 let instPrompt=null;
@@ -1008,7 +1012,7 @@ const b64d=t=>decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/
 function appBase(){return location.origin+location.pathname.replace(/index\.html$/,'')}
 function connectLink(mode){if(!syncOn()||mode==='none')return appBase();const admin=mode==='admin';const k=admin?SY.key:SY.readKey;if(!k)return appBase();return appBase()+'#connect='+b64e(JSON.stringify({u:SY.url,k,r:admin?'admin':'lecteur'}))}
 function applyConnect(txt){const m=String(txt||'').match(/#connect=([A-Za-z0-9_-]+)/);if(!m)return false;
- try{const o=JSON.parse(b64d(m[1]));if(!/^https:\/\/script\.google\.com\//.test(o.u)||!o.k)return false;SY.url=o.u;SY.key=o.k;SY.err='';SY.queue=[];SY.role=o.r||'';SY.who='';saveSync();return true}catch(e){return false}}
+ try{const o=JSON.parse(b64d(m[1]));if(!/^https:\/\/script\.google\.com\//.test(o.u)||!o.k)return false;SY.url=o.u;SY.key=o.k;SY.err='';SY.queue=[];SY.role=o.r||'';SY.who='';SY.lab=o.r==='admin'?'':'?';saveSync();if(SY.lab)try{localStorage.removeItem(LSKEY+'-lab')}catch(e){}return true}catch(e){return false}}
 function loadScript(src){return new Promise((ok,ko)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=ko;document.head.append(sc)})}
 async function showQR(){if(!syncOn()){toast('Configurez d’abord la synchronisation Google Sheets');return}
  try{await loadScript('qrcode.js')}catch(e){toast('Générateur de QR code indisponible');return}
@@ -1044,7 +1048,7 @@ if(BOOT_CONNECT){try{history.replaceState(null,'',location.pathname)}catch(e){}}
 const WHO={name:'',role:'',since:Date.now(),claude:false};
 function localName(){return (S.params&&S.params.utilisateur)||''}
 function whoName(){return WHO.claude?(WHO.name||'Vous'):(SY.who||localName()||'Utilisateur non nommé')}
-function whoRole(){if(WHO.claude)return WHO.role||'Utilisateur';if(!syncOn())return 'Utilisateur de cet appareil (non synchronisé)';return SY.role==='lecteur'?(SY.who?'Responsable – consultation':'Consultation'):'Administrateur'}
+function whoRole(){if(WHO.claude)return WHO.role||'Utilisateur';if(!syncOn())return 'Utilisateur de cet appareil (non synchronisé)';return SY.role==='lecteur'?(SY.lab?'Laboratoire '+(SY.labN||'')+' – consultation':SY.who?'Responsable – consultation':'Consultation'):'Administrateur'}
 const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'?';
 function hhmm(t){const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function whoCard(){const n=whoName(),r=whoRole();const rc=/Consultation/.test(r)?'o':/Administrateur|Propriétaire|Éditeur/.test(r)?'g':'';
@@ -1056,31 +1060,31 @@ function askName(){$('#modalRoot').innerHTML=`<div class="modal" id="mdl"><form 
 function whoHeader(){const h=document.getElementById('whoChip');if(!h)return;h.textContent=initials(whoName());h.title=whoName()+' – '+whoRole()}
 (async()=>{if(STANDALONE)return;try{const u=await window.claude?.use?.('user');if(!u)return;WHO.claude=true;const me=await u.me().catch(()=>null);WHO.name=(me&&me.name)||'';const own=await u.isOwner().catch(()=>false);const ed=own?true:await u.canEdit().catch(()=>false);WHO.role=own?'Propriétaire':ed?'Éditeur':'Lecteur';render()}catch(e){}})();
 
-/* ---------- Accès des responsables (codes personnels de consultation) ---------- */
+/* ---------- Accès des utilisateurs (codes personnels de consultation) ---------- */
 let ACC_USERS=null,ACC_ERR='';
 function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';const r=new Uint32Array(6);try{crypto.getRandomValues(r)}catch(e){for(let i=0;i<6;i++)r[i]=Math.random()*1e9}for(let i=0;i<6;i++)c+=A[r[i]%A.length];return 'DKT-'+c}
 function linkWithKey(k){return appBase()+'#connect='+b64e(JSON.stringify({u:SY.url,k,r:'lecteur'}))}
 async function qrSvg(text){await loadScript('qrcode.js');const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:5,margin:4,scalable:true})}
 async function loadUsers(){ACC_ERR='';try{const j=await api({action:'users_list'});ACC_USERS=j.users||[]}catch(e){ACC_USERS=[];ACC_ERR=String(e.message||e)}if(view.name==='acces')vAcces()}
-function vAcces(){setTitle('Accès des responsables');
- const intro=`<p>Créez ici un <b>code d’accès personnel</b> pour chaque Responsable. Avec ce code, il <b>consulte</b> le registre (tableau de bord, dossiers, alertes, rapports, exports) mais <b>ne peut rien modifier</b> : le script Google refuse toute modification venant d’un code de consultation. Vous pouvez révoquer un code à tout moment.</p>`;
- if(!STANDALONE){$('#main').innerHTML=`<div class="card"><h3>Accès des responsables</h3>${intro}<p class="mute">Dans cette version, l’accès se gère avec le bouton Partager de la page. Les codes personnels n’existent que dans la version installable, reliée au Google Sheets.</p></div>`;return}
- if(!syncOn()){$('#main').innerHTML=`<div class="card"><h3>Accès des responsables</h3>${intro}<p class="miss-note">Connectez d’abord cet appareil au Google Sheets avec la clé administrateur (Import / export → Synchronisation).</p><a class="btn p" href="#donnees" data-k="donnees" style="text-decoration:none">Configurer la synchronisation</a></div>`;return}
- if(isRO()){$('#main').innerHTML=`<div class="card"><h3>Accès des responsables</h3><p>Réservé à l’administrateur. Cet appareil est en consultation.</p></div>`;return}
- if(ACC_USERS===null){$('#main').innerHTML=`<div class="card"><h3>Accès des responsables</h3><p class="mute">Chargement de la liste…</p></div>`;loadUsers();return}
+function vAcces(){setTitle('Accès des utilisateurs');
+ const intro=`<p>Créez un <b>code d’accès personnel</b> pour chaque utilisateur. Il <b>consulte</b> sans rien pouvoir modifier.</p><ul style="margin:0 0 14px;padding-left:20px"><li><b>Équipe ${esc(S.params.repLocal||'')}</b> : voit tous les laboratoires.</li><li><b>Un laboratoire</b> : reçoit uniquement ses propres produits et dossiers. Le filtre est appliqué par le script Google : les données des autres laboratoires ne lui sont jamais envoyées.</li></ul>`;
+ if(!STANDALONE){$('#main').innerHTML=`<div class="card"><h3>Accès des utilisateurs</h3>${intro}<p class="mute">Dans cette version, l’accès se gère avec le bouton Partager de la page. Les codes personnels n’existent que dans la version installable, reliée au Google Sheets.</p></div>`;return}
+ if(!syncOn()){$('#main').innerHTML=`<div class="card"><h3>Accès des utilisateurs</h3>${intro}<p class="miss-note">Connectez d’abord cet appareil au Google Sheets avec la clé administrateur (Import / export → Synchronisation).</p><a class="btn p" href="#donnees" data-k="donnees" style="text-decoration:none">Configurer la synchronisation</a></div>`;return}
+ if(isRO()){$('#main').innerHTML=`<div class="card"><h3>Accès des utilisateurs</h3><p>Réservé à l’administrateur. Cet appareil est en consultation.</p></div>`;return}
+ if(ACC_USERS===null){$('#main').innerHTML=`<div class="card"><h3>Accès des utilisateurs</h3><p class="mute">Chargement de la liste…</p></div>`;loadUsers();return}
  const U=ACC_USERS;
- $('#main').innerHTML=`<div class="card"><h3>Accès des responsables</h3>${intro}
- <div class="bar"><button class="btn p" id="accAdd">+ Responsable</button><button class="btn" id="accRef">Actualiser</button></div>
+ $('#main').innerHTML=`<div class="card"><h3>Accès des utilisateurs</h3>${intro}
+ <div class="bar"><button class="btn p" id="accAdd">+ Utilisateur</button><button class="btn" id="accRef">Actualiser</button></div>
  ${ACC_ERR?`<p class="miss-note">Impossible de charger la liste : ${esc(ACC_ERR)}${/inconnue/i.test(ACC_ERR)?' – installez la dernière version du script (onglet ACCES) puis redéployez une nouvelle version.':''}</p>`:''}
- ${U.length?`<div class="scroll"><table class="t stack"><thead><tr><th>ID</th><th>Nom</th><th>Fonction</th><th>Statut</th><th>Créé le</th><th>Dernier accès</th><th></th></tr></thead><tbody>${U.map(u=>`<tr style="cursor:default"><td class="id">${esc(u.id)}</td><td>${esc(u.nom)}</td><td>${esc(u.fonction||'')}</td><td><span class="bd ${u.actif==='Oui'?'g':'r'}">${u.actif==='Oui'?'Actif':'Révoqué'}</span></td><td>${esc(fmtD((u.cree||'').slice(0,10)))}</td><td>${u.vu?esc(fmtD(u.vu.slice(0,10))+' '+u.vu.slice(11,16)):'<span class="mute">jamais</span>'}</td><td style="white-space:nowrap"><button class="btn s" data-rst="${esc(u.id)}">Nouveau code</button> ${u.actif==='Oui'?`<button class="btn s d" data-rev="${esc(u.id)}">Révoquer</button>`:`<button class="btn s" data-rea="${esc(u.id)}">Réactiver</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Aucun responsable pour l’instant.</p>'}
+ ${U.length?`<div class="scroll"><table class="t stack"><thead><tr><th>ID</th><th>Nom</th><th>Fonction</th><th>Voit</th><th>Statut</th><th>Créé le</th><th>Dernier accès</th><th></th></tr></thead><tbody>${U.map(u=>`<tr style="cursor:default"><td class="id">${esc(u.id)}</td><td>${esc(u.nom)}</td><td>${esc(u.fonction||'')}</td><td>${u.lab?'<b>'+esc(IDX.LABORATOIRES[u.lab]?.B||u.lab)+'</b>':'Tous les laboratoires'}</td><td><span class="bd ${u.actif==='Oui'?'g':'r'}">${u.actif==='Oui'?'Actif':'Révoqué'}</span></td><td>${esc(fmtD((u.cree||'').slice(0,10)))}</td><td>${u.vu?esc(fmtD(u.vu.slice(0,10))+' '+u.vu.slice(11,16)):'<span class="mute">jamais</span>'}</td><td style="white-space:nowrap"><button class="btn s" data-rst="${esc(u.id)}">Nouveau code</button> ${u.actif==='Oui'?`<button class="btn s d" data-rev="${esc(u.id)}">Révoquer</button>`:`<button class="btn s" data-rea="${esc(u.id)}">Réactiver</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Aucun responsable pour l’instant.</p>'}
  <p class="mute" style="font-size:13px">Les codes sont conservés sous forme chiffrée dans l’onglet ACCES du Google Sheets : ils ne peuvent plus être affichés après leur création. En cas d’oubli, attribuez un nouveau code.</p></div>`;
  $('#accAdd').onclick=()=>userForm();$('#accRef').onclick=()=>{ACC_USERS=null;vAcces()};
  document.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>{const u=U.find(x=>x.id===b.dataset.rev);askConfirm(`Révoquer l’accès de ${u.nom} ? Son code ne fonctionnera plus (l’appareil gardera les données déjà consultées hors connexion).`,async()=>{try{await api({action:'users_revoke',id:u.id});toast('Accès révoqué');ACC_USERS=null;vAcces()}catch(e){toast('Échec : '+e.message)}})});
  document.querySelectorAll('[data-rea]').forEach(b=>b.onclick=async()=>{try{await api({action:'users_reactivate',id:b.dataset.rea});toast('Accès réactivé');ACC_USERS=null;vAcces()}catch(e){toast('Échec : '+e.message)}});
  document.querySelectorAll('[data-rst]').forEach(b=>b.onclick=()=>{const u=U.find(x=>x.id===b.dataset.rst);userForm(u)})}
 function userForm(u){const code=genCode();
- $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><form class="box" id="uF" style="max-width:520px"><h3>${u?'Nouveau code pour '+esc(u.nom):'Nouveau responsable'}</h3><div class="fg">
- ${u?'':`<label for="uN">Nom et prénom<input class="f" id="uN" required maxlength="60"></label><label for="uFo">Fonction<input class="f" id="uFo" maxlength="60" placeholder="ex. Responsable réglementaire"></label>`}
+ $('#modalRoot').innerHTML=`<div class="modal" id="mdl"><form class="box" id="uF" style="max-width:520px"><h3>${u?'Nouveau code pour '+esc(u.nom):'Nouvel utilisateur'}</h3><div class="fg">
+ ${u?'':`<label for="uN">Nom et prénom<input class="f" id="uN" required maxlength="60"></label><label for="uFo">Fonction<input class="f" id="uFo" maxlength="60" placeholder="ex. Responsable réglementaire"></label><label class="wide" for="uL">Ce que cette personne peut voir<select class="f" id="uL" required><option value="">Choisir…</option><option value="*">Équipe ${esc(S.params.repLocal||'')} : tous les laboratoires</option>${Dt('LABORATOIRES').map(l=>`<option value="${esc(l.A)}">${esc(l.B)} : ses produits uniquement</option>`).join('')}</select></label>`}
  <label class="wide" for="uC">Code d’accès personnel (commence par DKT)<input class="f" id="uC" value="${code}" required maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div>
  <p class="mute" style="font-size:13px">Un code est proposé automatiquement ; vous pouvez le modifier. Il ne sera plus affiché après validation : notez-le ou transmettez-le par le QR code qui suit.</p>
  <div class="bar" style="justify-content:flex-end;margin:12px 0 0"><button type="button" class="btn" id="cx">Annuler</button><button class="btn p">${u?'Attribuer ce code':'Créer l’accès'}</button></div><p id="uM" class="mute"></p></form></div>`;
@@ -1088,7 +1092,9 @@ function userForm(u){const code=genCode();
  $('#uF').onsubmit=async ev=>{ev.preventDefault();const c=$('#uC').value.trim();const m=$('#uM');
   if(!c.startsWith('DKT')||c.length<6||/\s/.test(c)){m.textContent='Le code doit commencer par DKT et comporter au moins 6 caractères, sans espace.';return}
   m.textContent='Enregistrement…';
-  try{let nom;if(u){await api({action:'users_reset',id:u.id,code:c});nom=u.nom}else{nom=$('#uN').value.trim();const fo=$('#uFo').value.trim();await api({action:'users_add',nom,fonction:fo,code:c})}
+  try{let nom;if(u){await api({action:'users_reset',id:u.id,code:c});nom=u.nom}else{nom=$('#uN').value.trim();const fo=$('#uFo').value.trim(),lb=$('#uL').value;if(!lb){m.textContent='Choisissez ce que cette personne peut voir.';return}
+    if(lb!=='*'){const v=await api({action:'ping'});if(!(v.version>=3))throw new Error('le script Google doit d’abord être mis à jour (version 3) pour limiter un accès à un laboratoire')}
+    await api({action:'users_add',nom,fonction:fo,code:c,lab:lb==='*'?'':lb})}
    ACC_USERS=null;showUserCode(nom,c)}catch(e){m.textContent='Échec : '+e.message}};
  setTimeout(()=>{const f=document.querySelector('#uF .f');f&&f.focus()},40)}
 async function showUserCode(nom,c){const link=linkWithKey(c);let svg='';try{svg=await qrSvg(link)}catch(e){}
@@ -1102,10 +1108,10 @@ async function showUserCode(nom,c){const link=linkWithKey(c);let svg='';try{svg=
 
 /* ---------- Connexion par code personnel (Responsable / administrateur) ---------- */
 const DEFAULT_SYNC_URL='https://script.google.com/macros/s/AKfycbyGV5azNdbrrdb2QnH_s42UyWY4h2WUkrF9Jj60rMeNgXvNn_zT87QLwpAZrmH-NrNQ/exec';
-async function keyLogin(code,setPin){const prev={url:SY.url,key:SY.key,role:SY.role,who:SY.who};
+async function keyLogin(code,setPin){const prev={url:SY.url,key:SY.key,role:SY.role,who:SY.who,queue:(SY.queue||[]).slice()};
  if(!SY.url&&!DEFAULT_SYNC_URL)throw new Error('cet appareil n’est pas encore relié au Google Sheets DKT. Scannez le QR code fourni par l’administrateur.');SY.url=SY.url||DEFAULT_SYNC_URL;SY.key=code;
  try{const j=await api({action:'ping'});
-  if(prev.key&&prev.key!==code&&j.role==='lecteur')SY.queue=[];
+  if(j.role==='lecteur'){if(!setPin&&prev.role!=='lecteur')SY.back={url:prev.url,key:prev.key,role:prev.role,queue:prev.queue};SY.queue=[]}else SY.back=null;if(typeof j.laboratoire!=='string')setLab('');
   SY.role=j.role||'admin';SY.who=j.role==='admin'?'':(typeof j.utilisateur==='string'?j.utilisateur:'');SY.readKey=j.cleLecture||'';if(SY.role==='admin')SY.adminKey=code;SY.err='';saveSync();
   if(SY.role==='admin'&&prev.role==='lecteur'&&prev.key&&getPin()&&getPin()===await hashPin(prev.key)){try{localStorage.setItem(PINKEY,await hashPin(code))}catch(e){}}
   if(setPin){try{localStorage.setItem(PINKEY,await hashPin(code));localStorage.setItem('amm-pin-dkt','1')}catch(e){}}
@@ -1143,7 +1149,7 @@ function pinScreen(kind){const old=document.getElementById('pinOv');if(old)old.r
   if(set&&(!a.startsWith('DKT')||a.length<6||a.length>20||/\s/.test(a))){msg.innerHTML=!a.startsWith('DKT')?'Le code doit commencer par <b>DKT</b> (en majuscules).':'Le code doit comporter de 9 à 20 caractères (DKT + au moins 3), sans espace.';return}
   if(set){WHO.since=Date.now();if(ov.querySelector('#pin2').value.trim()!==a){msg.textContent='Les deux codes ne correspondent pas.';return}try{localStorage.setItem(PINKEY,await hashPin(a));localStorage.setItem('amm-pin-dkt','1')}catch(e){}ov.remove();toast('Code d’accès enregistré');render();if(!localName()&&!SY.who)setTimeout(askName,250)}
   else if(kind==='key'||(await hashPin(a))!==getPin()){if(a.length<6){msg.textContent='Code incorrect.';i1.value='';i1.focus();return}msg.textContent='Vérification du code auprès du serveur…';try{const j=await keyLogin(a,kind==='key'&&!getPin());ov.remove();WHO.since=Date.now();render();toast(j.utilisateur?'Bienvenue '+j.utilisateur+' (consultation)':(j.role==='admin'?'Connecté en administrateur':'Connecté en consultation'));if(!localName()&&!SY.who)setTimeout(askName,250)}catch(e){msg.textContent=/invalide/i.test(e.message)?'Code refusé : ce n’est ni le code de cet appareil, ni un code reconnu par le Google Sheets DKT. Si vous venez de changer la clé dans le script, déployez une « Nouvelle version ».':'Connexion impossible : '+e.message;i1.value='';i1.focus()}return}
-  else{if(await hashPin(a)===getPin()){ov.remove();WHO.since=Date.now();if(SY.adminKey&&SY.key!==SY.adminKey){SY.key=SY.adminKey;SY.role='admin';SY.who='';SY.queue=[];saveSync();applyRole();pullSync(true);toast('Session administrateur')}render();if(!localName()&&!SY.who)setTimeout(askName,250);let ok=false;try{ok=localStorage.getItem('amm-pin-dkt')==='1'}catch(e){}if(!ok)pinScreen('upgrade')}else{msg.textContent='Code incorrect.';i1.value='';i1.focus()}}}}
+  else{if(await hashPin(a)===getPin()){ov.remove();WHO.since=Date.now();if(SY.role==='lecteur'&&(SY.back||SY.adminKey)){const b=SY.back||{};SY.url=b.url??SY.url;SY.key=b.key||SY.adminKey||'';SY.role=b.role||(SY.key?'admin':'');SY.who='';SY.queue=b.queue||[];SY.back=null;setLab('');saveSync();applyRole();if(syncOn())pullSync(true);toast('Session administrateur')}render();if(!localName()&&!SY.who)setTimeout(askName,250);let ok=false;try{ok=localStorage.getItem('amm-pin-dkt')==='1'}catch(e){}if(!ok)pinScreen('upgrade')}else{msg.textContent='Code incorrect.';i1.value='';i1.focus()}}}}
 
 /* ---------- Démarrage ---------- */
 document.addEventListener('click',ev=>{const a=ev.target.closest('a[data-k]');if(a){ev.preventDefault();go(a.dataset.k)}});
